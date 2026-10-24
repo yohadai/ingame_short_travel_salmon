@@ -366,7 +366,7 @@ MonoBehaviour:
   boostAcceleration: 15
   maxHorizontalSpeed: 15
   groundNormalMinY: 0.5
-  respawnPoint: {fileID: 0}
+  respawnPoint: {fileID: 1327942961}
   menuPanel: {fileID: 0}
   showDebugInfo: 1
 --- !u!136 &956537918
