@@ -57,6 +57,7 @@ public class SalmonController : MonoBehaviour
     }
     private void FixedUpdate()
     {
+        Debug.Log($"grounded={grounded}");
         rb.AddForce(Physics.gravity * (gravityMultiplier - 1f), ForceMode.Acceleration);
         bool wasGrounded = grounded;
         if (Time.fixedTime >= ignoreGroundUntil) grounded = CheckGround();
