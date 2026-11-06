@@ -130,7 +130,7 @@ GameObject:
   - component: {fileID: 112120002}
   - component: {fileID: 112120004}
   - component: {fileID: 112120003}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Visual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -222,7 +222,7 @@ GameObject:
   - component: {fileID: 906716295}
   - component: {fileID: 906716294}
   - component: {fileID: 906716293}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Sphere
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -334,9 +334,11 @@ GameObject:
   - component: {fileID: 956537919}
   - component: {fileID: 956537918}
   - component: {fileID: 956537917}
-  m_Layer: 0
+  - component: {fileID: 956537921}
+  - component: {fileID: 956537922}
+  m_Layer: 7
   m_Name: Salmon
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -353,22 +355,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc31967d81dca49d7be2a0e72c09bfaa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SalmonController
-  turnRightKey: 100
-  turnLeftKey: 102
-  jumpKey: 106
-  boostKey: 107
-  respawnKey: 114
-  menuKey: 27
+  keyTurnLeft: 100
+  keyTurnRight: 102
+  keyJump: 106
+  keyDash: 107
   turnSpeed: 150
-  jumpUpSpeed: 7
-  jumpForwardSpeed: 3
-  maxAirJumps: 1
-  boostAcceleration: 15
-  maxHorizontalSpeed: 15
-  groundNormalMinY: 0.5
-  respawnPoint: {fileID: 1327942961}
-  menuPanel: {fileID: 0}
-  showDebugInfo: 1
+  allowAirTurn: 1
+  jumpHeight: 1
+  gravityMultiplier: 2
+  forwardSpeed: 6
+  dashMultiplier: 2
+  doubleJumpHeightRatio: 0.5
+  jumpInputDelay: 0.2
+  groundDeceleration: 60
+  maxDoubleJumps: 100
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 64
+  groundCheckRadius: 0.3
+  groundCheckDistance: 0.2
+  groundIgnoreTime: 0.1
+  coyoteTime: 0.1
+  status: {fileID: 0}
+  groundCheck: {fileID: 0}
 --- !u!136 &956537918
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -376,7 +385,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 956537916}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: b8f3efbfcf8fc491eab9a196caf65b8f, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -401,8 +410,8 @@ Rigidbody:
   m_GameObject: {fileID: 956537916}
   serializedVersion: 5
   m_Mass: 1
-  m_LinearDamping: 0.1
-  m_AngularDamping: 5
+  m_LinearDamping: 0
+  m_AngularDamping: 0.1
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -417,7 +426,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 1
-  m_Constraints: 0
+  m_Constraints: 80
   m_CollisionDetection: 1
 --- !u!4 &956537920
 Transform:
@@ -433,8 +442,50 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 112120002}
+  - {fileID: 1824494496}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &956537921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 956537916}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d0dd6e1fe0974f67a683584e9615e3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SalmonStatus
+  respawnPoint: {fileID: 1526651808}
+  respawnDelay: 1
+  knockbackMinTime: 0.2
+  killPlaneY: -50
+  resetDoubleJumpsOnRespawn: 1
+  clearEggsOnRespawn: 1
+  animator: {fileID: 0}
+--- !u!95 &956537922
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 956537916}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: c40fda9e62a44401ba0377ed9341c6b9, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1327942957
 GameObject:
   m_ObjectHideFlags: 0
@@ -447,7 +498,7 @@ GameObject:
   - component: {fileID: 1327942960}
   - component: {fileID: 1327942959}
   - component: {fileID: 1327942958}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -579,11 +630,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 956537920}
+  pitch: 30
+  yaw: 0
   distance: 8
-  height: 4
-  lookHeight: 1
-  positionSmooth: 0.15
-  rotationSmooth: 5
+  lookOffset: {x: 0, y: 0.5, z: 0}
+  followSmoothTime: 0.2
+  fieldOfView: 60
+  followHeadingYaw: 0
 --- !u!81 &1524611905
 AudioListener:
   m_ObjectHideFlags: 0
@@ -657,6 +710,68 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1526651807
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1526651808}
+  m_Layer: 0
+  m_Name: RespawnPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1526651808
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1526651807}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.02804, y: 1.39709, z: -0.36837}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1824494495
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1824494496}
+  m_Layer: 7
+  m_Name: EggSpawnPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1824494496
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1824494495}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.1, z: -0.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 956537920}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2132294300
 GameObject:
@@ -763,3 +878,4 @@ SceneRoots:
   - {fileID: 2132294302}
   - {fileID: 956537920}
   - {fileID: 1327942961}
+  - {fileID: 1526651808}
