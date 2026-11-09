@@ -81,7 +81,7 @@ public class SalmonController : MonoBehaviour
     }
     private bool CheckGround()
     {
-        Vector3 origin = groundCheck ? groundCheck.position : transform.position + Vector3.down * .5f;
+        Vector3 origin = groundCheck ? groundCheck.position : transform.position + Vector3.up * groundCheckRadius;
         return Physics.SphereCast(origin + Vector3.up * .05f, groundCheckRadius, Vector3.down,
             out _, groundCheckDistance + .05f, groundMask, QueryTriggerInteraction.Ignore);
     }
