@@ -373,7 +373,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   groundCheckRadius: 0.3
-  groundCheckDistance: 0.2
+  groundCheckDistance: 0.4
   groundIgnoreTime: 0.1
   coyoteTime: 0.1
   status: {fileID: 0}

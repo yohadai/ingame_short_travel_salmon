@@ -57,7 +57,6 @@ public class SalmonController : MonoBehaviour
     }
     private void FixedUpdate()
     {
-        Debug.Log($"grounded={grounded}");
         rb.AddForce(Physics.gravity * (gravityMultiplier - 1f), ForceMode.Acceleration);
         bool wasGrounded = grounded;
         if (Time.fixedTime >= ignoreGroundUntil) grounded = CheckGround();
@@ -81,7 +80,7 @@ public class SalmonController : MonoBehaviour
     }
     private bool CheckGround()
     {
-        Vector3 origin = groundCheck ? groundCheck.position : transform.position + Vector3.up * groundCheckRadius;
+        Vector3 origin = groundCheck ? groundCheck.position : transform.position;
         return Physics.SphereCast(origin + Vector3.up * .05f, groundCheckRadius, Vector3.down,
             out _, groundCheckDistance + .05f, groundMask, QueryTriggerInteraction.Ignore);
     }
