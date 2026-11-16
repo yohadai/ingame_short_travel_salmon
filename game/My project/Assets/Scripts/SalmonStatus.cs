@@ -18,6 +18,11 @@ public class SalmonStatus : MonoBehaviour
     private Vector3 startPosition;
     private Quaternion startRotation;
     private void Awake() { rb = GetComponent<Rigidbody>(); controller = GetComponent<SalmonController>(); startPosition = transform.position; startRotation = transform.rotation; }
+    private void Update()
+    {
+        // 디버그용: Space로 즉시 사망
+        if (Input.GetKeyDown(KeyCode.Space)) { Debug.Log($"[SalmonStatus] Space 입력 → Die() 호출 (현재 상태: {State})"); Die(); }
+    }
     private void FixedUpdate()
     {
         if (transform.position.y < killPlaneY) Die();
@@ -36,6 +41,7 @@ public class SalmonStatus : MonoBehaviour
         if (!point) transform.SetPositionAndRotation(startPosition, startRotation);
         else transform.SetPositionAndRotation(point.position, point.rotation);
         rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; State = SalmonState.Active;
+        if (controller) controller.ResetFacing();
         if (controller && resetDoubleJumpsOnRespawn) controller.SetDoubleJumps(controller.MaxDoubleJumps);
         if (clearEggsOnRespawn) { EggParticleManager manager = FindFirstObjectByType<EggParticleManager>(); if (manager) manager.Clear(); }
         if (animator) animator.SetTrigger("Spawn");
