@@ -8,7 +8,7 @@ public class EggParticleManager : MonoBehaviour
     [SerializeField] private int eggsPerDoubleJump = 5, maxEggs = 200;
     [SerializeField] private float spawnRadius = .4f, eggSize = .1f, scatterSpeedMin = 2f, scatterSpeedMax = 4f;
     private ParticleSystem.Particle[] particles;
-    private void OnEnable() { if (salmon) salmon.OnDoubleJumped += SpawnEggs; }
+    private void OnEnable() { if (!salmon) salmon = FindFirstObjectByType<SalmonController>(); if (salmon) salmon.OnDoubleJumped += SpawnEggs; }
     private void OnDisable() { if (salmon) salmon.OnDoubleJumped -= SpawnEggs; }
     private void Start() { if (eggParticleSystem) particles = new ParticleSystem.Particle[eggParticleSystem.main.maxParticles]; }
     private void SpawnEggs(Vector3 position)

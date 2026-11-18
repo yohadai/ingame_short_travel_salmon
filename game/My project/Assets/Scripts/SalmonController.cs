@@ -12,6 +12,7 @@ public class SalmonController : MonoBehaviour
     [Header("Movement")]
     [SerializeField] private float turnSpeed = 120f;
     [SerializeField] private bool allowAirTurn = true;
+    [SerializeField] private float maxYawOffset = 90f;
     [SerializeField] private float jumpHeight = 1f;
     [SerializeField] private float gravityMultiplier = 2f;
     [SerializeField] private float forwardSpeed = 6f;
@@ -28,6 +29,7 @@ public class SalmonController : MonoBehaviour
     [SerializeField] private float coyoteTime = .1f;
     [SerializeField] private SalmonStatus status;
     [SerializeField] private Transform groundCheck;
+    [SerializeField] private Transform eggSpawnPoint;
 
     public event Action<int,int> OnDoubleJumpCountChanged;
     public event Action<Vector3> OnDoubleJumped;
@@ -40,13 +42,15 @@ public class SalmonController : MonoBehaviour
 
     private Rigidbody rb;
     private bool grounded, doubleJumpUsed, jumpQueued, dashHeld;
-    private float jumpAt, ignoreGroundUntil, lastGroundedAt = float.NegativeInfinity, turnInput;
+    private float jumpAt, ignoreGroundUntil, lastGroundedAt = float.NegativeInfinity, turnInput, baseYaw, yawOffset;
+    private static readonly Vector3 DefaultEggSpawnLocal = new Vector3(0f, .1f, -.6f);
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
         rb.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         if (!status) status = GetComponent<SalmonStatus>();
         SetDoubleJumps(maxDoubleJumps);
+        ResetFacing();
     }
     private void Update()
     {
@@ -65,7 +69,11 @@ public class SalmonController : MonoBehaviour
 
         if (status != null && status.IsLocked) { jumpQueued = false; return; }
         if (turnInput != 0f && (grounded || allowAirTurn))
-            rb.MoveRotation(rb.rotation * Quaternion.Euler(0f, turnInput * turnSpeed * Time.fixedDeltaTime, 0f));
+        {
+            // 기준 전방 대비 ±maxYawOffset 안으로만 회전 → 뒤로 돌거나 후진 불가
+            yawOffset = Mathf.Clamp(yawOffset + turnInput * turnSpeed * Time.fixedDeltaTime, -maxYawOffset, maxYawOffset);
+            rb.MoveRotation(Quaternion.Euler(0f, baseYaw + yawOffset, 0f));
+        }
         if (jumpQueued && Time.time >= jumpAt) { jumpQueued = false; TryJump(); }
 
         Vector3 v = rb.linearVelocity;
@@ -73,7 +81,7 @@ public class SalmonController : MonoBehaviour
         if (!grounded)
         {
             float speed = forwardSpeed * (dashHeld ? dashMultiplier : 1f);
-            horizontal = transform.forward * speed;
+            horizontal = Quaternion.Euler(0f, baseYaw + yawOffset, 0f) * Vector3.forward * speed;
         }
         else horizontal = Vector3.MoveTowards(horizontal, Vector3.zero, groundDeceleration * Time.fixedDeltaTime);
         rb.linearVelocity = new Vector3(horizontal.x, v.y, horizontal.z);
@@ -95,9 +103,11 @@ public class SalmonController : MonoBehaviour
         {
             doubleJumpUsed = true;
             SetVerticalSpeed(Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * gravityMultiplier * jumpHeight * doubleJumpHeightRatio));
-            SetDoubleJumps(CurrentDoubleJumps - 1); OnDoubleJumped?.Invoke(transform.position);
+            SetDoubleJumps(CurrentDoubleJumps - 1); OnDoubleJumped?.Invoke(EggSpawnPosition);
         }
     }
+    private Vector3 EggSpawnPosition => eggSpawnPoint ? eggSpawnPoint.position : transform.TransformPoint(DefaultEggSpawnLocal);
+    public void ResetFacing() { baseYaw = transform.eulerAngles.y; yawOffset = 0f; }
     private void SetVerticalSpeed(float y) { Vector3 v = rb.linearVelocity; v.y = y; rb.linearVelocity = v; }
     public void SetDoubleJumps(int amount) { CurrentDoubleJumps = Mathf.Clamp(amount, 0, maxDoubleJumps); OnDoubleJumpCountChanged?.Invoke(CurrentDoubleJumps, maxDoubleJumps); }
 }
