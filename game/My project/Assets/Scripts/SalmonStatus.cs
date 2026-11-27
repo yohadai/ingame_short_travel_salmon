@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [RequireComponent(typeof(Rigidbody))]
 public class SalmonStatus : MonoBehaviour
@@ -7,7 +8,9 @@ public class SalmonStatus : MonoBehaviour
     public enum SalmonState { Active, Knockback, Dead, Victory }
     [SerializeField] private Transform respawnPoint;
     [SerializeField] private float respawnDelay = 1f, knockbackMinTime = .2f, killPlaneY = -50f;
-    [SerializeField] private bool resetDoubleJumpsOnRespawn = true, clearEggsOnRespawn = true;
+    [FormerlySerializedAs("resetDoubleJumpsOnRespawn")]
+    [SerializeField] private bool resetEggsOnRespawn = true;
+    [SerializeField] private bool clearEggsOnRespawn = true;
     [SerializeField] private Animator animator;
     public SalmonState State { get; private set; } = SalmonState.Active;
     public bool IsLocked => State != SalmonState.Active;
@@ -42,8 +45,8 @@ public class SalmonStatus : MonoBehaviour
         else transform.SetPositionAndRotation(point.position, point.rotation);
         rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; State = SalmonState.Active;
         if (controller) controller.ResetFacing();
-        if (controller && resetDoubleJumpsOnRespawn) controller.SetDoubleJumps(controller.MaxDoubleJumps);
-        if (clearEggsOnRespawn) { EggParticleManager manager = FindFirstObjectByType<EggParticleManager>(); if (manager) manager.Clear(); }
+        if (controller && resetEggsOnRespawn) controller.SetEggs(controller.MaxEggs);
+        if (clearEggsOnRespawn) { EggManager manager = FindFirstObjectByType<EggManager>(); if (manager) manager.Clear(); }
         if (animator) animator.SetTrigger("Spawn");
     }
     public void Win() { if (State == SalmonState.Dead || State == SalmonState.Victory) return; State = SalmonState.Victory; rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }

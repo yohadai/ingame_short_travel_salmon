@@ -8,6 +8,9 @@ public class GoalPool : MonoBehaviour
     [SerializeField] private int burstEggCount = 150;
     [SerializeField] private ParticleSystem eggBurst;
     [SerializeField] private GameManager gameManager;
+    [Tooltip("클리어에 필요한 최소 알 수. 현재는 게이지 기준선 표시에만 사용(판정은 미구현)")]
+    [SerializeField] private int requiredEggs = 250;
+    public int RequiredEggs => requiredEggs;
     private bool triggered;
     private void OnTriggerEnter(Collider other)
     {
