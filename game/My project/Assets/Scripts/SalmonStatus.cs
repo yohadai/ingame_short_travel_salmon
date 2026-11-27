@@ -18,11 +18,6 @@ public class SalmonStatus : MonoBehaviour
     private Vector3 startPosition;
     private Quaternion startRotation;
     private void Awake() { rb = GetComponent<Rigidbody>(); controller = GetComponent<SalmonController>(); startPosition = transform.position; startRotation = transform.rotation; }
-    private void Update()
-    {
-        // 디버그용: Space로 즉시 사망
-        if (Input.GetKeyDown(KeyCode.Space)) { Debug.Log($"[SalmonStatus] Space 입력 → Die() 호출 (현재 상태: {State})"); Die(); }
-    }
     private void FixedUpdate()
     {
         if (transform.position.y < killPlaneY) Die();
