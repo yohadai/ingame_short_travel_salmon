@@ -20,8 +20,12 @@ public class SalmonController : MonoBehaviour
     [SerializeField] private float doubleJumpHeightRatio = .5f;
     [SerializeField] private float jumpInputDelay = .2f;
     [SerializeField] private float groundDeceleration = 60f;
-    [Header("Air jumps / ground check")]
-    [SerializeField] private int maxDoubleJumps = 100;
+    [Header("Eggs (더블점프 자원)")]
+    [Tooltip("시작 시 품고 있는 알 수")]
+    [SerializeField] private int maxEggs = 500;
+    [Tooltip("더블점프 1회에 뿌리는(소모하는) 알 수. 남은 알이 이보다 적으면 더블점프 불가")]
+    [SerializeField] private int eggsPerDoubleJump = 5;
+    [Header("Ground check")]
     [SerializeField] private LayerMask groundMask = ~0;
     [SerializeField] private float groundCheckRadius = .3f;
     [SerializeField] private float groundCheckDistance = .2f;
@@ -31,12 +35,15 @@ public class SalmonController : MonoBehaviour
     [SerializeField] private Transform groundCheck;
     [SerializeField] private Transform eggSpawnPoint;
 
-    public event Action<int,int> OnDoubleJumpCountChanged;
-    public event Action<Vector3> OnDoubleJumped;
+    /// (현재 알, 최대 알)
+    public event Action<int,int> OnEggCountChanged;
+    /// (알 생성 위치, 뿌린 알 수)
+    public event Action<Vector3,int> OnDoubleJumped;
     public event Action OnJumped;
     public event Action OnLanded;
-    public int CurrentDoubleJumps { get; private set; }
-    public int MaxDoubleJumps => maxDoubleJumps;
+    public int CurrentEggs { get; private set; }
+    public int MaxEggs => maxEggs;
+    public int EggsPerDoubleJump => eggsPerDoubleJump;
     public Rigidbody Body => rb;
     public bool IsGrounded => grounded;
 
@@ -49,7 +56,7 @@ public class SalmonController : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         rb.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         if (!status) status = GetComponent<SalmonStatus>();
-        SetDoubleJumps(maxDoubleJumps);
+        SetEggs(maxEggs);
         ResetFacing();
     }
     private void Update()
@@ -99,15 +106,15 @@ public class SalmonController : MonoBehaviour
             SetVerticalSpeed(Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * gravityMultiplier * jumpHeight));
             grounded = false; ignoreGroundUntil = Time.fixedTime + groundIgnoreTime; OnJumped?.Invoke();
         }
-        else if (!doubleJumpUsed && CurrentDoubleJumps > 0)
+        else if (!doubleJumpUsed && CurrentEggs >= eggsPerDoubleJump)
         {
             doubleJumpUsed = true;
             SetVerticalSpeed(Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * gravityMultiplier * jumpHeight * doubleJumpHeightRatio));
-            SetDoubleJumps(CurrentDoubleJumps - 1); OnDoubleJumped?.Invoke(EggSpawnPosition);
+            SetEggs(CurrentEggs - eggsPerDoubleJump); OnDoubleJumped?.Invoke(EggSpawnPosition, eggsPerDoubleJump);
         }
     }
     private Vector3 EggSpawnPosition => eggSpawnPoint ? eggSpawnPoint.position : transform.TransformPoint(DefaultEggSpawnLocal);
     public void ResetFacing() { baseYaw = transform.eulerAngles.y; yawOffset = 0f; }
     private void SetVerticalSpeed(float y) { Vector3 v = rb.linearVelocity; v.y = y; rb.linearVelocity = v; }
-    public void SetDoubleJumps(int amount) { CurrentDoubleJumps = Mathf.Clamp(amount, 0, maxDoubleJumps); OnDoubleJumpCountChanged?.Invoke(CurrentDoubleJumps, maxDoubleJumps); }
+    public void SetEggs(int amount) { CurrentEggs = Mathf.Clamp(amount, 0, maxEggs); OnEggCountChanged?.Invoke(CurrentEggs, maxEggs); }
 }
