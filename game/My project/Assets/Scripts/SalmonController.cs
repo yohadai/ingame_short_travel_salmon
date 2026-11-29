@@ -13,11 +13,11 @@ public class SalmonController : MonoBehaviour
     [SerializeField] private float turnSpeed = 120f;
     [SerializeField] private bool allowAirTurn = true;
     [SerializeField] private float maxYawOffset = 90f;
-    [SerializeField] private float jumpHeight = 1f;
-    [SerializeField] private float gravityMultiplier = 2f;
+    [SerializeField] private float jumpHeight = 2f;
+    [SerializeField] private float gravityMultiplier = 3f;
     [SerializeField] private float forwardSpeed = 6f;
     [SerializeField] private float dashMultiplier = 2f;
-    [SerializeField] private float doubleJumpHeightRatio = .5f;
+    [SerializeField] private float doubleJumpHeightRatio = 1f;
     [SerializeField] private float jumpInputDelay = .2f;
     [SerializeField] private float groundDeceleration = 60f;
     [Header("Eggs (더블점프 자원)")]

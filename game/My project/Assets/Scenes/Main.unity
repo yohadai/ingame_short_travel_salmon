@@ -416,11 +416,11 @@ MonoBehaviour:
   turnSpeed: 150
   allowAirTurn: 1
   maxYawOffset: 90
-  jumpHeight: 1
-  gravityMultiplier: 2
+  jumpHeight: 2
+  gravityMultiplier: 3
   forwardSpeed: 6
   dashMultiplier: 2
-  doubleJumpHeightRatio: 0.5
+  doubleJumpHeightRatio: 1
   jumpInputDelay: 0.2
   groundDeceleration: 60
   maxEggs: 500
