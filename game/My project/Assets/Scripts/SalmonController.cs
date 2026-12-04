@@ -31,6 +31,17 @@ public class SalmonController : MonoBehaviour
     [SerializeField] private float groundCheckDistance = .2f;
     [SerializeField] private float groundIgnoreTime = .1f;
     [SerializeField] private float coyoteTime = .1f;
+    [Header("Slope slide")]
+    [Tooltip("이 각도(°)보다 가파른 Ground 면은 지면이 아니라 경사로 판정한다. 경사에 닿으면 평지까지 미끄러진다. 강바닥 요철(약 7° 이하)보다 크게, 둑 가장자리보다 작게")]
+    [SerializeField] private float maxGroundSlope = 12f;
+    [Tooltip("경사를 미끄러질 때의 최소 속도(m/s). 중력으로 이보다 빨라질 수 있다")]
+    [SerializeField] private float slideMinSpeed = 3f;
+    [Tooltip("머리 판정: 연어 로컬 z가 이 값 이상인 접촉점만 머리로 본다 (캡슐 앞끝 z = 0.6)")]
+    [SerializeField] private float headContactZ = .3f;
+    [Tooltip("머리가 경사에 닿았을 때 정면을 본 채 그 자리에 붙어 멈춰 있는 시간(s)")]
+    [SerializeField] private float wallStickTime = .25f;
+    [Tooltip("멈춘 뒤 미끄러지는 속도가 slideMinSpeed까지 서서히 붙는 시간(s)")]
+    [SerializeField] private float slideEaseTime = .3f;
     [SerializeField] private SalmonStatus status;
     [SerializeField] private Transform groundCheck;
     [SerializeField] private Transform eggSpawnPoint;
@@ -46,9 +57,15 @@ public class SalmonController : MonoBehaviour
     public int EggsPerDoubleJump => eggsPerDoubleJump;
     public Rigidbody Body => rb;
     public bool IsGrounded => grounded;
+    public bool IsSliding => sliding;
 
     private Rigidbody rb;
-    private bool grounded, doubleJumpUsed, jumpQueued, dashHeld;
+    private bool grounded, doubleJumpUsed, jumpQueued, dashHeld, sliding, touchingSlope, touchingHead;
+    private readonly RaycastHit[] groundHits = new RaycastHit[8];
+    private Vector3 slopeNormal;
+    private float stickUntil = float.NegativeInfinity;
+    private bool Stuck => sliding && Time.fixedTime < stickUntil;
+    private float MinGroundNormalY => Mathf.Cos(maxGroundSlope * Mathf.Deg2Rad);
     private float jumpAt, ignoreGroundUntil, lastGroundedAt = float.NegativeInfinity, turnInput, baseYaw, yawOffset;
     private static readonly Vector3 DefaultEggSpawnLocal = new Vector3(0f, .1f, -.6f);
     private void Awake()
@@ -68,22 +85,38 @@ public class SalmonController : MonoBehaviour
     }
     private void FixedUpdate()
     {
-        rb.AddForce(Physics.gravity * (gravityMultiplier - 1f), ForceMode.Acceleration);
         bool wasGrounded = grounded;
         if (Time.fixedTime >= ignoreGroundUntil) grounded = CheckGround();
         if (grounded) lastGroundedAt = Time.fixedTime;
         if (grounded && !wasGrounded) { doubleJumpUsed = false; OnLanded?.Invoke(); }
+        // 충돌 콜백은 물리 스텝 뒤에 오므로 직전 스텝의 경사 접촉 결과를 읽고 비운다
+        bool onSlope = touchingSlope, hitHead = touchingHead; touchingSlope = touchingHead = false;
+        if (grounded) sliding = false;
+        else if (hitHead && !sliding)
+        {
+            // 멈춤(굳음) 판정은 머리로 박았을 때만: 정면을 본 채 잠깐 붙어 있다가 미끄러진다
+            sliding = true; stickUntil = Time.fixedTime + wallStickTime;
+        }
+        // 몸통만 경사에 닿은 경우(예: 멈춘 뒤 벽 반대로 머리를 돌려 꼬리가 벽에 닿음)는 굳지 않는다.
+        // 입력·점프는 그대로 받고, 공중 전진 대신 경사를 따라 평지 쪽으로 미끄러진다
+        bool bodyOnSlope = onSlope && !grounded && !sliding && Time.fixedTime >= ignoreGroundUntil;
+        // 붙어 있는 동안은 기본 중력까지 상쇄해 공중에 멈추고, 그 외에는 추가 중력 적용
+        if (Stuck) rb.AddForce(-Physics.gravity, ForceMode.Acceleration);
+        else rb.AddForce(Physics.gravity * (gravityMultiplier - 1f), ForceMode.Acceleration);
 
-        if (status != null && status.IsLocked) { jumpQueued = false; return; }
-        if (turnInput != 0f && (grounded || allowAirTurn))
+        if (status != null && status.IsLocked) { jumpQueued = false; sliding = false; return; }
+        if (sliding) { jumpQueued = false; HeadSlide(onSlope); return; }
+        if (turnInput != 0f && (grounded || bodyOnSlope || allowAirTurn))
         {
             // 기준 전방 대비 ±maxYawOffset 안으로만 회전 → 뒤로 돌거나 후진 불가
             yawOffset = Mathf.Clamp(yawOffset + turnInput * turnSpeed * Time.fixedDeltaTime, -maxYawOffset, maxYawOffset);
             rb.MoveRotation(Quaternion.Euler(0f, baseYaw + yawOffset, 0f));
         }
-        if (jumpQueued && Time.time >= jumpAt) { jumpQueued = false; TryJump(); }
+        if (jumpQueued && Time.time >= jumpAt) { jumpQueued = false; TryJump(bodyOnSlope); }
+        if (bodyOnSlope && Time.fixedTime < ignoreGroundUntil) bodyOnSlope = false; // 방금 점프함
 
         Vector3 v = rb.linearVelocity;
+        if (bodyOnSlope) { rb.linearVelocity = SlideVelocity(v, slideMinSpeed); return; }
         Vector3 horizontal = new Vector3(v.x, 0f, v.z);
         if (!grounded)
         {
@@ -96,12 +129,50 @@ public class SalmonController : MonoBehaviour
     private bool CheckGround()
     {
         Vector3 origin = groundCheck ? groundCheck.position : transform.position;
-        return Physics.SphereCast(origin + Vector3.up * .05f, groundCheckRadius, Vector3.down,
-            out _, groundCheckDistance + .05f, groundMask, QueryTriggerInteraction.Ignore);
+        int count = Physics.SphereCastNonAlloc(origin + Vector3.up * .05f, groundCheckRadius, Vector3.down,
+            groundHits, groundCheckDistance + .05f, groundMask, QueryTriggerInteraction.Ignore);
+        // 평지 면이 하나라도 걸리면 지면. 둑 기슭처럼 평지와 경사가 같이 걸려도 경사 때문에 공중 판정되지 않게 한다
+        float minY = MinGroundNormalY;
+        for (int i = 0; i < count; i++) if (groundHits[i].normal.y >= minY) return true;
+        return false;
     }
-    private void TryJump()
+    /// 머리로 경사(완만한 둑~절벽)를 박으면 정면(기준 전방)을 바라본 채 굳어 wallStickTime 동안 붙어 있다가,
+    /// slideEaseTime에 걸쳐 속도가 붙으며 입력 없이 평지까지 미끄러진다. 평지에 닿으면 해제
+    private void HeadSlide(bool onSlope)
     {
-        if (grounded || Time.fixedTime - lastGroundedAt <= coyoteTime)
+        rb.angularVelocity = Vector3.zero;
+        yawOffset = 0f; rb.MoveRotation(Quaternion.Euler(0f, baseYaw, 0f));
+        if (Stuck) { rb.linearVelocity = Vector3.zero; return; }
+        float ease = slideEaseTime > 0f ? Mathf.Clamp01((Time.fixedTime - stickUntil) / slideEaseTime) : 1f;
+        Vector3 v = rb.linearVelocity;
+        if (onSlope) rb.linearVelocity = SlideVelocity(v, slideMinSpeed * ease);
+        else rb.linearVelocity = new Vector3(0f, Mathf.Min(v.y, 0f), 0f); // 경사에서 떨어지면 수직 낙하
+    }
+    /// 경사면을 따라 내려가는 속도 (위로 향하는 성분은 버림)
+    private Vector3 SlideVelocity(Vector3 v, float minSpeed)
+    {
+        Vector3 slideDir = Vector3.ProjectOnPlane(Vector3.down, slopeNormal).normalized;
+        return slideDir * Mathf.Max(Vector3.Dot(v, slideDir), minSpeed);
+    }
+    private void OnCollisionEnter(Collision c) => DetectSlope(c);
+    private void OnCollisionStay(Collision c) => DetectSlope(c);
+    private void DetectSlope(Collision c)
+    {
+        if ((groundMask.value & (1 << c.gameObject.layer)) == 0) return;
+        float minY = MinGroundNormalY;
+        for (int i = 0; i < c.contactCount; i++)
+        {
+            ContactPoint p = c.GetContact(i);
+            Vector3 n = p.normal;
+            if (n.y >= minY || n.y <= -.5f) continue;
+            touchingSlope = true; slopeNormal = n;
+            // 머리(앞쪽) 접촉이면 그 면의 법선으로 미끄러지도록 바로 확정
+            if (transform.InverseTransformPoint(p.point).z >= headContactZ) { touchingHead = true; return; }
+        }
+    }
+    private void TryJump(bool bodyOnSlope)
+    {
+        if (grounded || bodyOnSlope || Time.fixedTime - lastGroundedAt <= coyoteTime)
         {
             SetVerticalSpeed(Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * gravityMultiplier * jumpHeight));
             grounded = false; ignoreGroundUntil = Time.fixedTime + groundIgnoreTime; OnJumped?.Invoke();
@@ -114,7 +185,7 @@ public class SalmonController : MonoBehaviour
         }
     }
     private Vector3 EggSpawnPosition => eggSpawnPoint ? eggSpawnPoint.position : transform.TransformPoint(DefaultEggSpawnLocal);
-    public void ResetFacing() { baseYaw = transform.eulerAngles.y; yawOffset = 0f; }
+    public void ResetFacing() { baseYaw = transform.eulerAngles.y; yawOffset = 0f; sliding = false; }
     private void SetVerticalSpeed(float y) { Vector3 v = rb.linearVelocity; v.y = y; rb.linearVelocity = v; }
     public void SetEggs(int amount) { CurrentEggs = Mathf.Clamp(amount, 0, maxEggs); OnEggCountChanged?.Invoke(CurrentEggs, maxEggs); }
 }
