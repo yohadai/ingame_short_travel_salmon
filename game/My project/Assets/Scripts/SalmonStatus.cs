@@ -26,6 +26,8 @@ public class SalmonStatus : MonoBehaviour
         if (transform.position.y < killPlaneY) Die();
         if (State == SalmonState.Knockback && Time.time >= knockbackAt && controller && controller.IsGrounded) State = SalmonState.Active;
     }
+    // 낚시꾼 몸에 닿으면 상태와 관계없이 사망 (낚시꾼 기획서 v1.1 6장: 사망 처리는 연어 쪽에서)
+    private void OnCollisionEnter(Collision c) { if (c.collider.GetComponentInParent<FishermanAI>()) Die(); }
     public void ApplyKnockback(Vector3 dir, float horizontalSpeed, float upSpeed)
     { if (State != SalmonState.Active) return; State = SalmonState.Knockback; knockbackAt = Time.time + knockbackMinTime; rb.linearVelocity = Vector3.ProjectOnPlane(dir, Vector3.up).normalized * horizontalSpeed + Vector3.up * upSpeed; }
     public void ApplyPush(Vector3 dir, float speed, float up)
