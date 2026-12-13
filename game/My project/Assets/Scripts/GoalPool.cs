@@ -6,7 +6,7 @@ using UnityEngine;
 /// 연어가 웅덩이 모델(솔리드 콜라이더)에 닿으면 그 자리에서 한 번만 승리 판정한다. 공중 판정 볼륨은 없다.
 /// 접촉 감지는 연어 쪽(SalmonStatus.OnCollisionEnter)에서 하고 Reach를 호출한다. 모델 계층 어디에 콜라이더가 있어도 된다.
 /// 진입한 순간 남은 더블점프 횟수(= 남은 알 ÷ 1회 소모량)로 성공·실패를 확정해 낳는 알 개수만 달리하고,
-/// 입력 잠금·Kinematic 전환, 카메라 회전, 결과 UI(다시 시작 버튼)를 한꺼번에 시작한다.
+/// 입력 잠금·Kinematic 전환, 카메라 회전, 결과 UI(상단 문구 + 버튼 3개)를 한꺼번에 시작한다.
 /// </summary>
 public class GoalPool : MonoBehaviour
 {
@@ -17,6 +17,10 @@ public class GoalPool : MonoBehaviour
     [SerializeField] private int successBurstCount = 150;
     [Tooltip("실패 시 EggBurst 방출 개수 (0 = 방출 없음)")]
     [SerializeField] private int failBurstCount = 0;
+    [Tooltip("성공 문구")]
+    [TextArea][SerializeField] private string successMessage = "당신은 마지막 생존자가 아닙니다. 연어 가문의 미래를 당신이 바꾸었습니다.";
+    [Tooltip("실패 문구")]
+    [TextArea][SerializeField] private string failMessage = "물웅덩이에 도착했지만 남은 알이 없어 대를 잇지 못하였습니다.";
 
     [Header("산란 연출")]
     [Tooltip("알을 다 낳는 데 걸리는 시간(s). 이 시간에 걸쳐 조금씩 나온다")]
@@ -73,7 +77,7 @@ public class GoalPool : MonoBehaviour
             StartCoroutine(LayEggs(burst));
         }
         if (cameraFollow) cameraFollow.StartOrbit(status.transform);
-        if (gameManager) gameManager.ShowVictory();
+        if (gameManager) gameManager.ShowVictory(success, success ? successMessage : failMessage);
     }
 
     /// 산란: 한 번에 터뜨리지 않고 spawnDuration에 걸쳐 정확히 count개를 나눠 낳는다

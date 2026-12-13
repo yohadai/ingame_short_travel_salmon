@@ -4999,6 +4999,11 @@ MonoBehaviour:
   minEggsForSuccess: 30
   successBurstCount: 150
   failBurstCount: 0
+  successMessage: "\uB2F9\uC2E0\uC740 \uB9C8\uC9C0\uB9C9 \uC0DD\uC874\uC790\uAC00
+    \uC544\uB2D9\uB2C8\uB2E4. \uC5F0\uC5B4 \uAC00\uBB38\uC758 \uBBF8\uB798\uB97C
+    \uB2F9\uC2E0\uC774 \uBC14\uAFB8\uC5C8\uC2B5\uB2C8\uB2E4."
+  failMessage: "\uBB3C\uC6C5\uB369\uC774\uC5D0 \uB3C4\uCC29\uD588\uC9C0\uB9CC \uB0A8\uC740
+    \uC54C\uC774 \uC5C6\uC5B4 \uB300\uB97C \uC787\uC9C0 \uBABB\uD558\uC600\uC2B5\uB2C8\uB2E4."
   spawnDuration: 1.5
   spawnBackTilt: 0.6
   eggBurst: {fileID: 8168400626209419291}

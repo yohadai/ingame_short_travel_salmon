@@ -3,6 +3,7 @@ using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Events;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 
@@ -16,7 +17,7 @@ using UnityEngine.UI;
 ///   └ EggBurst      : 산란 연출 ParticleSystem. 꼬리 쪽 배 아래에서 좁은 원뿔로 아래·뒤로 천천히 흘러나와
 ///                     물 위에 쌓인다(충돌 ON, 다시 시작 전까지 유지). 알 모양은 더블점프 알과 같은 구·EggMaterial
 ///
-/// [Salmon > Place Goal Pool In Main] : Main.unity에 물웅덩이·GameManager·결과 UI(다시 시작 버튼)를 놓고 서로 연결한다.
+/// [Salmon > Place Goal Pool In Main] : Main.unity에 물웅덩이·GameManager·결과 UI(상단 문구 + 버튼 3개)를 놓고 서로 연결한다.
 ///   위치는 12.9 회의대로 맵 중앙(z 170)의 강바닥 중심선. 기획서 최종 위치는 맵 끝(z 335, 이미 평평하게 만들어 둠)이다.
 ///   원판 윗면이 지형에 묻히지 않도록 웅덩이 범위에서 가장 높은 지면에 맞춘다(흙 원판은 아래로 1 m 두꺼워 틈을 가린다).
 ///   Main.unity를 Build Settings에 등록한다(다시 시작 버튼이 buildIndex로 씬을 다시 불러오므로 필요).
@@ -99,13 +100,15 @@ public static class GoalPoolBuilder
         var gm = managers.GetComponent<GameManager>();
         if (!gm) gm = managers.AddComponent<GameManager>();
 
-        var resultUI = BuildResultUI(gm);
+        var resultUI = BuildResultUI(gm, out Text message, out Button titleButton);
         var gauge = Object.FindFirstObjectByType<EggGaugeUI>(); // _Managers 자식
         GameObject hud = gauge ? gauge.gameObject : null;
 
         var gmSo = new SerializedObject(gm);
         gmSo.FindProperty("resultUI").objectReferenceValue = resultUI;
+        gmSo.FindProperty("messageText").objectReferenceValue = message;
         gmSo.FindProperty("hudRoot").objectReferenceValue = hud;
+        gmSo.FindProperty("titleButton").objectReferenceValue = titleButton;
         gmSo.ApplyModifiedPropertiesWithoutUndo();
 
         var poolSo = new SerializedObject(poolGo.GetComponent<GoalPool>());
@@ -137,9 +140,9 @@ public static class GoalPoolBuilder
         return found;
     }
 
-    // ───────── 결과 UI: 문구 없이 연어 아래 다시 시작 버튼 하나 (가운데는 회전하는 연어가 보이도록 비움) ─────────
+    // ───────── 결과 UI (기획서 7장): 상단 문구 / 가운데 비움(회전하는 연어) / 연어 아래 버튼 3개 ─────────
 
-    private static GameObject BuildResultUI(GameManager gm)
+    private static GameObject BuildResultUI(GameManager gm, out Text message, out Button titleButton)
     {
         var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         var root = new GameObject("ResultUI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -147,27 +150,57 @@ public static class GoalPoolBuilder
         var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920f, 1080f); scaler.matchWidthOrHeight = .5f;
 
-        var go = new GameObject("RestartButton", typeof(RectTransform), typeof(Image), typeof(Button));
-        go.transform.SetParent(root.transform, false);
-        var rt = (RectTransform)go.transform;
-        rt.anchorMin = rt.anchorMax = new Vector2(.5f, .2f); rt.pivot = new Vector2(.5f, .5f);
-        rt.sizeDelta = new Vector2(320f, 90f);
+        // 상단 문구 (중앙 정렬). 글자 색은 GameManager가 성공(밝은 색)/실패(흐린 색)로 넣는다
+        message = NewText("Message", root.transform, font, 44, "");
+        var mr = (RectTransform)message.transform;
+        mr.anchorMin = new Vector2(0f, 1f); mr.anchorMax = new Vector2(1f, 1f); mr.pivot = new Vector2(.5f, 1f);
+        mr.anchoredPosition = new Vector2(0f, -80f); mr.sizeDelta = new Vector2(-240f, 160f);
+        message.fontStyle = FontStyle.Bold;
+        message.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, .8f);
+
+        // 연어 아래 버튼 3개 가로 나열
+        var row = new GameObject("Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        row.transform.SetParent(root.transform, false);
+        var rr = (RectTransform)row.transform;
+        rr.anchorMin = rr.anchorMax = new Vector2(.5f, .2f); rr.pivot = new Vector2(.5f, .5f);
+        rr.sizeDelta = new Vector2(900f, 90f);
+        var layout = row.GetComponent<HorizontalLayoutGroup>();
+        layout.spacing = 40f; layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = true;
+
+        NewButton("RestartButton", row.transform, font, "다시 시작", gm.Restart);
+        NewButton("QuitButton", row.transform, font, "끄기", gm.QuitGame);
+        titleButton = NewButton("TitleButton", row.transform, font, "바탕화면", gm.GoToTitle);
+
+        root.SetActive(false);
+        return root;
+    }
+
+    private static Button NewButton(string name, Transform parent, Font font, string label, UnityAction action)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
         go.GetComponent<Image>().color = new Color(0f, 0f, 0f, .6f);
         var button = go.GetComponent<Button>();
         var colors = button.colors;
         colors.highlightedColor = new Color(1f, .75f, .55f); colors.pressedColor = new Color(.8f, .5f, .3f);
+        colors.disabledColor = new Color(.5f, .5f, .5f, .4f);
         button.colors = colors;
-        UnityEventTools.AddPersistentListener(button.onClick, gm.Restart);
+        UnityEventTools.AddPersistentListener(button.onClick, action);
+        var text = NewText("Label", go.transform, font, 34, label);
+        var tr = (RectTransform)text.transform; tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one; tr.offsetMin = tr.offsetMax = Vector2.zero;
+        return button;
+    }
 
-        var label = new GameObject("Label", typeof(RectTransform), typeof(Text));
-        label.transform.SetParent(go.transform, false);
-        var lr = (RectTransform)label.transform; lr.anchorMin = Vector2.zero; lr.anchorMax = Vector2.one; lr.offsetMin = lr.offsetMax = Vector2.zero;
-        var text = label.GetComponent<Text>();
-        text.font = font; text.fontSize = 34; text.text = "다시 시작"; text.color = Color.white;
-        text.alignment = TextAnchor.MiddleCenter; text.raycastTarget = false;
-
-        root.SetActive(false);
-        return root;
+    private static Text NewText(string name, Transform parent, Font font, int size, string content)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Text));
+        go.transform.SetParent(parent, false);
+        var text = go.GetComponent<Text>();
+        text.font = font; text.fontSize = size; text.text = content; text.color = Color.white;
+        text.alignment = TextAnchor.MiddleCenter; text.horizontalOverflow = HorizontalWrapMode.Wrap; text.raycastTarget = false;
+        return text;
     }
 
     // ───────── 프리팹 부품 ─────────
