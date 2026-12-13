@@ -184,7 +184,8 @@ public class SalmonController : MonoBehaviour
             SetEggs(CurrentEggs - eggsPerDoubleJump); OnDoubleJumped?.Invoke(EggSpawnPosition, eggsPerDoubleJump);
         }
     }
-    private Vector3 EggSpawnPosition => eggSpawnPoint ? eggSpawnPoint.position : transform.TransformPoint(DefaultEggSpawnLocal);
+    /// 알이 나오는 위치 (꼬리 쪽 배 아래). 더블점프 알과 물웅덩이 산란 연출이 같이 쓴다
+    public Vector3 EggSpawnPosition => eggSpawnPoint ? eggSpawnPoint.position : transform.TransformPoint(DefaultEggSpawnLocal);
     public void ResetFacing() { baseYaw = transform.eulerAngles.y; yawOffset = 0f; sliding = false; }
     private void SetVerticalSpeed(float y) { Vector3 v = rb.linearVelocity; v.y = y; rb.linearVelocity = v; }
     public void SetEggs(int amount) { CurrentEggs = Mathf.Clamp(amount, 0, maxEggs); OnEggCountChanged?.Invoke(CurrentEggs, maxEggs); }
