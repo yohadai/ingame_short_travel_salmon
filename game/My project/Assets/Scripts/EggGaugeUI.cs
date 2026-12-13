@@ -3,11 +3,11 @@ using UnityEngine.UI;
 
 /// 화면 왼쪽에 남은 연어알 수를 세로 게이지로 표시하고, 위에 남은 더블점프 가능 횟수를 숫자로 보여준다.
 /// 아무 오브젝트에나 붙이면 실행 시 자체 Canvas 와 게이지를 만든다. (씬에 UI 를 따로 만들 필요 없음)
-/// GoalPool 의 requiredEggs 위치에 클리어 기준선을 그린다.
+/// GoalPool 의 성공 기준(남은 더블점프 minEggsForSuccess회 = 알 minEggsForSuccess × 1회 소모량) 위치에 기준선을 그린다.
 public class EggGaugeUI : MonoBehaviour
 {
     [SerializeField] private SalmonController salmon;
-    [Tooltip("기준선(클리어 필요 알 수)을 가져올 골. 비워두면 씬에서 자동 검색")]
+    [Tooltip("기준선(성공에 필요한 남은 횟수)을 가져올 골. 비워두면 씬에서 자동 검색")]
     [SerializeField] private GoalPool goal;
     [Header("Layout (기준 해상도 1920x1080)")]
     [SerializeField] private Vector2 size = new Vector2(36f, 420f);
@@ -42,7 +42,7 @@ public class EggGaugeUI : MonoBehaviour
         target = max > 0 ? (float)current / max : 0f;
         // 숫자는 남은 더블점프 가능 횟수 (알 수 ÷ 1회 소모량)
         if (label) label.text = (salmon ? current / Mathf.Max(1, salmon.EggsPerDoubleJump) : current).ToString();
-        int required = goal ? goal.RequiredEggs : 0;
+        int required = goal ? goal.MinEggsForSuccess * (salmon ? Mathf.Max(1, salmon.EggsPerDoubleJump) : 1) : 0;
         if (fillImage) fillImage.color = required > 0 && current < required ? belowRequiredColor : fillColor;
         if (line)
         {

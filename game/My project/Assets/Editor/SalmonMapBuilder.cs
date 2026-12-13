@@ -58,7 +58,7 @@ public static class SalmonMapBuilder
     // ───────────────────────── 지형 ─────────────────────────
 
     /// 트랙 중심선 x (시작 구간은 직선, 이후 완만하게 구불구불. 카메라가 +Z 고정이므로 진폭은 작게)
-    private static float CenterX(float z)
+    public static float CenterX(float z)
     {
         float t = Mathf.Clamp01((z - SafeEnd) / 25f);
         return t * (Mathf.Sin(z * 0.022f) * 5f + Mathf.Sin(z * 0.057f + 1.3f) * 2f);
