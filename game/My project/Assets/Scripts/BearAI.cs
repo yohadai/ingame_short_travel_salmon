@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// 곰 (document/기획서/Salmon2_곰_기획서_v1.1 기준).
-/// 제자리에서 이동하지 않고, 몸체(Body)·오른팔(RightArm)·왼팔(LeftArm)로 구성된다.
+/// 제자리에서 이동하지 않고, 몸체(Body)·오른팔(RightArm)·왼팔(LeftArm)로 구성된다. 팔 피벗은 어깨(모델) 또는 중심(큐브).
 /// 몸체 중심 높이에서 detectRange 안의 연어를 전방위로 찾고(가림이 없을 때만), attackRange 안에 들어오면
 /// 반대쪽 팔을 펼친 뒤(Windup) 몸체를 360° 돌려 휘두른다(Swing). 휘두르는 팔의 타격 박스에 맞으면 넉백(비치명).
 /// 상태: Idle → Alert → Windup → Swing → Recover → (Alert 또는 Idle)
@@ -25,7 +25,7 @@ public class BearAI : MonoBehaviour
     [SerializeField] private float attackRange = 5f;
     [Tooltip("Idle에서 초기 방향으로 돌아갈 때 사용(×0.25)")]
     [SerializeField] private float turnSpeed = 720f;
-    [Range(0f, 90f)][SerializeField] private float armUnfoldAngle = 45f;
+    [Range(0f, 90f)][SerializeField] private float armUnfoldAngle = 60f; // 기획서 45°. 모델 곰은 팔을 더 높이 든다 (90° 초과면 타격 박스가 지면에서 뜸)
     [SerializeField] private float windupTime = .4f, swingActiveTime = .18f, recoverTime = .6f, attackCooldown = 2f;
 
     [Header("타격 / 넉백")]
@@ -51,6 +51,8 @@ public class BearAI : MonoBehaviour
     private Transform swingArm;
     private float swingSign;   // 몸체 Y축 회전 부호(−1: 왼쪽으로, +1: 오른쪽으로)
     private bool hitThisSwing;
+    private SalmonStatus hitTarget;      // 이번 공격에서 넉백을 준 연어 (Recover 끝까지 물리 충돌 끔)
+    private Collider[] bearColliders;
 
     private void Awake()
     {
@@ -73,7 +75,8 @@ public class BearAI : MonoBehaviour
             dynamicFriction = 0f, staticFriction = 0f,
             frictionCombine = PhysicsMaterialCombine.Minimum,
         };
-        foreach (var c in GetComponentsInChildren<Collider>(true)) c.sharedMaterial = frictionless;
+        bearColliders = GetComponentsInChildren<Collider>(true);
+        foreach (var c in bearColliders) c.sharedMaterial = frictionless;
     }
 
     private Transform FindChild(string childName)
@@ -129,6 +132,7 @@ public class BearAI : MonoBehaviour
                     SetArmUnfold(0f);
                     rb.MoveRotation(initialRotation);
                     swingArm = null;
+                    IgnoreTarget(hitTarget, false); hitTarget = null;
                     // 끝나면 곧바로 한 번 감지: 보이면 Alert, 아니면 Idle
                     Enter(BearState.Idle);
                     nextScan = Time.time + detectInterval;
@@ -201,22 +205,38 @@ public class BearAI : MonoBehaviour
     private void CheckPawHit()
     {
         if (hitThisSwing || !swingArm) return;
-        Vector3 half = PawHalfExtents(swingArm);
-        foreach (Collider c in Physics.OverlapBox(swingArm.position, half, swingArm.rotation, playerMask, QueryTriggerInteraction.Ignore))
+        PawBox(swingArm, out Vector3 center, out Vector3 half);
+        foreach (Collider c in Physics.OverlapBox(center, half, swingArm.rotation, playerMask, QueryTriggerInteraction.Ignore))
         {
             SalmonStatus s = c.GetComponentInParent<SalmonStatus>();
             if (!s) continue;
             Vector3 dir = s.transform.position - transform.position; dir.y = 0f; // 정규화는 ApplyKnockback에서
             s.ApplyKnockback(dir, knockbackHorizontal, knockbackUp);
             hitThisSwing = true; // 한 번의 Swing에 한 번만
+            hitTarget = s; IgnoreTarget(s, true);
             return;
         }
     }
 
-    /// 반길이: x = pawRadius × pawWidthMultiplier, y = 팔 길이의 절반 + pawRadius, z = pawRadius
-    private Vector3 PawHalfExtents(Transform arm)
+    /// 타격 박스. 회전 = 팔, 중심 = 팔 콜라이더 중심, 반길이: x = pawRadius × pawWidthMultiplier, y = 팔 길이의 절반 + pawRadius, z = pawRadius.
+    /// 팔 길이는 팔 콜라이더 길이(스케일 반영): 모델 팔은 어깨 피벗 아래 캡슐(어깨→앞발), 큐브 팔은 자기 Box Collider(피벗 = 중심)
+    private void PawBox(Transform arm, out Vector3 center, out Vector3 half)
     {
-        return new Vector3(pawRadius * pawWidthMultiplier, arm.lossyScale.y * .5f + pawRadius, pawRadius);
+        float length = arm.lossyScale.y; center = arm.position;
+        Collider col = arm.GetComponentInChildren<Collider>();
+        if (col is CapsuleCollider cap) { length = cap.height * cap.transform.lossyScale.y; center = cap.transform.TransformPoint(cap.center); }
+        else if (col is BoxCollider box) { length = box.size.y * box.transform.lossyScale.y; center = box.transform.TransformPoint(box.center); }
+        half = new Vector3(pawRadius * pawWidthMultiplier, length * .5f + pawRadius, pawRadius);
+    }
+
+    /// 넉백을 준 연어와 곰 콜라이더의 물리 충돌을 이번 공격이 끝날 때까지 끈다.
+    /// 끄지 않으면 빠르게 도는 팔·몸이 날아가는 연어를 한 번 더 쳐서 넉백 속도가 크게 늘어난다
+    private void IgnoreTarget(SalmonStatus s, bool ignore)
+    {
+        if (!s) return;
+        foreach (Collider mine in bearColliders)
+            foreach (Collider theirs in s.GetComponentsInChildren<Collider>())
+                if (mine && theirs) Physics.IgnoreCollision(mine, theirs, ignore);
     }
 
     private void OnDrawGizmosSelected()
@@ -229,7 +249,8 @@ public class BearAI : MonoBehaviour
         Transform arm = swingArm ? swingArm : (rightArm ? rightArm : transform.Find("RightArm"));
         if (!arm) return;
         Gizmos.color = new Color(1f, 0f, 0f, .5f);
-        Gizmos.matrix = Matrix4x4.TRS(arm.position, arm.rotation, Vector3.one);
-        Gizmos.DrawWireCube(Vector3.zero, PawHalfExtents(arm) * 2f);
+        PawBox(arm, out Vector3 center, out Vector3 half);
+        Gizmos.matrix = Matrix4x4.TRS(center, arm.rotation, Vector3.one);
+        Gizmos.DrawWireCube(Vector3.zero, half * 2f);
     }
 }
