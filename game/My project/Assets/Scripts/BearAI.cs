@@ -25,7 +25,7 @@ public class BearAI : MonoBehaviour
     [SerializeField] private float attackRange = 5f;
     [Tooltip("Idle에서 초기 방향으로 돌아갈 때 사용(×0.25)")]
     [SerializeField] private float turnSpeed = 720f;
-    [Range(0f, 90f)][SerializeField] private float armUnfoldAngle = 45f;
+    [Range(0f, 90f)][SerializeField] private float armUnfoldAngle = 60f; // 기획서 45°. 모델 곰은 팔을 더 높이 든다 (90° 초과면 타격 박스가 지면에서 뜸)
     [SerializeField] private float windupTime = .4f, swingActiveTime = .18f, recoverTime = .6f, attackCooldown = 2f;
 
     [Header("타격 / 넉백")]

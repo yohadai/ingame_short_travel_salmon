@@ -973,7 +973,7 @@ MonoBehaviour:
   loseTargetTime: 1.5
   attackRange: 5
   turnSpeed: 720
-  armUnfoldAngle: 45
+  armUnfoldAngle: 60
   windupTime: 0.4
   swingActiveTime: 0.18
   recoverTime: 0.6
