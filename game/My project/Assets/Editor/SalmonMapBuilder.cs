@@ -25,7 +25,7 @@ public static class SalmonMapBuilder
     private const float FloorHalf = 7f;                          // 강바닥 반폭
     private const float BankWidth = 5f, BankHeight = 3f;         // 둑
     private const float CliffWidth = 3f, CliffHeight = 5f;       // 바깥 절벽
-    private const float SafeEnd = 25f;                           // 태초마을: 평평한 시작 구간
+    private const float SafeEnd = RiverPath.SafeEnd;             // 태초마을: 평평한 시작 구간
     private const int Seed = 2026;
     private static float GoalZ => StartZ + Length - 20f;         // 335, 산란지(GoalPool) 자리 — 주변을 평평하게
 
@@ -57,12 +57,9 @@ public static class SalmonMapBuilder
 
     // ───────────────────────── 지형 ─────────────────────────
 
-    /// 트랙 중심선 x (시작 구간은 직선, 이후 완만하게 구불구불. 카메라가 +Z 고정이므로 진폭은 작게)
-    public static float CenterX(float z)
-    {
-        float t = Mathf.Clamp01((z - SafeEnd) / 25f);
-        return t * (Mathf.Sin(z * 0.022f) * 5f + Mathf.Sin(z * 0.057f + 1.3f) * 2f);
-    }
+    /// 트랙 중심선 x (시작 구간은 직선, 이후 완만하게 구불구불. 카메라가 +Z 고정이므로 진폭은 작게).
+    /// 식은 실행 중에도 쓰도록 RiverPath(런타임)에 있다 (연어 끼임 복구가 사용)
+    public static float CenterX(float z) => RiverPath.CenterX(z);
 
     /// 강바닥 높이: 작은 요철 + 끝으로 갈수록 완만한 오르막(상류로 거슬러 오름, 335m 에서 약 +3.8m)
     private static float FloorY(float x, float z)

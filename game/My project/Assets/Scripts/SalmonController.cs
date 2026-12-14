@@ -189,4 +189,13 @@ public class SalmonController : MonoBehaviour
     public void ResetFacing() { baseYaw = transform.eulerAngles.y; yawOffset = 0f; sliding = false; }
     private void SetVerticalSpeed(float y) { Vector3 v = rb.linearVelocity; v.y = y; rb.linearVelocity = v; }
     public void SetEggs(int amount) { CurrentEggs = Mathf.Clamp(amount, 0, maxEggs); OnEggCountChanged?.Invoke(CurrentEggs, maxEggs); }
+    /// 기준 전방(머리를 돌리지 않은 정면) 회전
+    public Quaternion FrontRotation => Quaternion.Euler(0f, baseYaw, 0f);
+    /// 순간이동(끼임 복구) 뒤: 정면을 보게 하고, 이전 자리의 경사 접촉·미끄럼·점프 예약을 지운다.
+    /// 지우지 않으면 다음 물리 스텝이 이전 자리의 머리 접촉을 읽어 복귀하자마자 다시 잠길 수 있다
+    public void ResetAfterTeleport()
+    {
+        ResetFacing();
+        touchingSlope = touchingHead = false; jumpQueued = false;
+    }
 }
