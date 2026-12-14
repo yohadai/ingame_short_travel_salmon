@@ -39,9 +39,15 @@ public class SalmonController : MonoBehaviour
     [Tooltip("머리 판정: 연어 로컬 z가 이 값 이상인 접촉점만 머리로 본다 (캡슐 앞끝 z = 0.6)")]
     [SerializeField] private float headContactZ = .3f;
     [Tooltip("머리가 경사에 닿았을 때 정면을 본 채 그 자리에 붙어 멈춰 있는 시간(s)")]
-    [SerializeField] private float wallStickTime = .25f;
+    [SerializeField] private float wallStickTime = .1f;
     [Tooltip("멈춘 뒤 미끄러지는 속도가 slideMinSpeed까지 서서히 붙는 시간(s)")]
-    [SerializeField] private float slideEaseTime = .3f;
+    [SerializeField] private float slideEaseTime = .15f;
+    [Tooltip("머리로 박아 입력이 잠긴 동안(멈춤 + 미끄럼) 모델이 세로 축(Y)으로 제자리에서 도는 속도(°/s). 바나나 밟은 카트처럼. 0이면 연출 없음")]
+    [SerializeField] private float slideSpinSpeed = 720f;
+    [Tooltip("잠금이 풀리면 가까운 쪽으로 돌아 정자세(0°)로 돌아오는 속도(°/s). 1440이면 최대 0.125 s")]
+    [SerializeField] private float spinReturnSpeed = 1440f;
+    [Tooltip("도는 모델. 비우면 자식 SalmonModel. 회전 중심은 캡슐 콜라이더 중심")]
+    [SerializeField] private Transform spinModel;
     [SerializeField] private SalmonStatus status;
     [SerializeField] private Transform groundCheck;
     [SerializeField] private Transform eggSpawnPoint;
@@ -68,11 +74,21 @@ public class SalmonController : MonoBehaviour
     private float MinGroundNormalY => Mathf.Cos(maxGroundSlope * Mathf.Deg2Rad);
     private float jumpAt, ignoreGroundUntil, lastGroundedAt = float.NegativeInfinity, turnInput, baseYaw, yawOffset;
     private static readonly Vector3 DefaultEggSpawnLocal = new Vector3(0f, .1f, -.6f);
+    private Vector3 spinPivot, modelRestPos;
+    private Quaternion modelRestRot;
+    private float spinAngle;
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
         rb.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         if (!status) status = GetComponent<SalmonStatus>();
+        if (!spinModel) spinModel = transform.Find("SalmonModel");
+        if (spinModel)
+        {
+            var capsule = GetComponent<CapsuleCollider>();
+            spinPivot = capsule ? capsule.center : Vector3.zero;
+            modelRestPos = spinModel.localPosition; modelRestRot = spinModel.localRotation;
+        }
         SetEggs(maxEggs);
         ResetFacing();
     }
@@ -82,7 +98,26 @@ public class SalmonController : MonoBehaviour
         dashHeld = Input.GetKey(keyDash);
         if (Input.GetKeyDown(keyJump) && !jumpQueued && (status == null || !status.IsLocked))
         { jumpQueued = true; jumpAt = Time.time + jumpInputDelay; }
+        UpdateSpin();
     }
+    /// 머리로 박아 입력이 잠긴 동안 모델만 세로 축(Y)으로 제자리에서 빙글빙글 돌려(바나나 밟은 카트처럼) 조작 불가 상태를 보여 준다.
+    /// 물리(루트)는 정면으로 고정된 채 그대로 두고 보이는 모델만 돌린다. 잠금이 풀리면 가까운 쪽으로 빠르게 돌아 0°에서 멈춘다
+    private void UpdateSpin()
+    {
+        if (!spinModel) return;
+        if (sliding && slideSpinSpeed > 0f) spinAngle = Mathf.Repeat(spinAngle + slideSpinSpeed * Time.deltaTime, 360f);
+        else if (spinAngle != 0f) spinAngle = Mathf.Repeat(Mathf.MoveTowardsAngle(spinAngle, 0f, spinReturnSpeed * Time.deltaTime), 360f);
+        else return;
+        ApplySpin();
+    }
+    private void ApplySpin()
+    {
+        Quaternion r = Quaternion.AngleAxis(spinAngle, Vector3.up);
+        spinModel.localRotation = r * modelRestRot;
+        spinModel.localPosition = spinPivot + r * (modelRestPos - spinPivot);
+    }
+    /// 모델이 세로 축으로 돌아간 각도(°, 0~360). 0이면 정면
+    public float SpinAngle => spinAngle;
     private void FixedUpdate()
     {
         bool wasGrounded = grounded;
@@ -186,7 +221,11 @@ public class SalmonController : MonoBehaviour
     }
     /// 알이 나오는 위치 (꼬리 쪽 배 아래). 더블점프 알과 물웅덩이 산란 연출이 같이 쓴다
     public Vector3 EggSpawnPosition => eggSpawnPoint ? eggSpawnPoint.position : transform.TransformPoint(DefaultEggSpawnLocal);
-    public void ResetFacing() { baseYaw = transform.eulerAngles.y; yawOffset = 0f; sliding = false; }
+    public void ResetFacing()
+    {
+        baseYaw = transform.eulerAngles.y; yawOffset = 0f; sliding = false;
+        spinAngle = 0f; if (spinModel) ApplySpin();
+    }
     private void SetVerticalSpeed(float y) { Vector3 v = rb.linearVelocity; v.y = y; rb.linearVelocity = v; }
     public void SetEggs(int amount) { CurrentEggs = Mathf.Clamp(amount, 0, maxEggs); OnEggCountChanged?.Invoke(CurrentEggs, maxEggs); }
 }
