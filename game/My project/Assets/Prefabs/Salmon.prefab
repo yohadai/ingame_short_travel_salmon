@@ -158,8 +158,8 @@ MonoBehaviour:
   maxGroundSlope: 12
   slideMinSpeed: 3
   headContactZ: 0.3
-  wallStickTime: 0.25
-  slideEaseTime: 0.3
+  wallStickTime: 0.1
+  slideEaseTime: 0.15
   status: {fileID: 0}
   groundCheck: {fileID: 0}
   eggSpawnPoint: {fileID: 6428321382059220451}
