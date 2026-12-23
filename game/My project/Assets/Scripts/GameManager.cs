@@ -20,7 +20,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Color successColor = new Color(1f, .95f, .8f), failColor = new Color(.6f, .6f, .6f);
     [Tooltip("결과 UI가 뜰 때 숨길 HUD (더블점프 카운터 UI)")]
     [SerializeField] private GameObject hudRoot;
-    [Tooltip("바탕화면 버튼으로 이동할 타이틀(메인) 씬 이름. Build Settings에 없으면 바탕화면 버튼을 비활성화한다")]
+    [Tooltip("메인화면 버튼(기획서의 바탕화면 버튼)으로 이동할 타이틀 씬 이름. Build Settings에 없으면 이 버튼을 비활성화한다")]
     [SerializeField] private string titleSceneName = "Title";
     [SerializeField] private Button titleButton;
 
