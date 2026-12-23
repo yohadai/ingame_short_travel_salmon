@@ -9,6 +9,7 @@ using UnityEngine.Rendering;
 ///
 /// 메마른 강바닥 트랙(+Z 방향 약 370m): 강바닥(폭 14m) + 양옆 둑(경사 약 31°, 기획서 35° 이하) + 바깥 절벽(맵 이탈 방지).
 /// 시작 구간(태초마을)과 산란지 자리 주변은 평평하고, 상류로 갈수록 완만하게 오르막이다.
+/// 물웅덩이(GoalPoolBuilder.PlaceZ) 자리도 요철 없이 평평하게 하고, 지형을 만든 뒤 씬에 물웅덩이가 있으면 지면에 다시 묻는다(그 아래 강바닥을 판다).
 /// 길이 370m 는 2.1절 메모(더블점프 100회 ≈ 186m 가 맵의 약 1/2)를 따른다.
 ///
 /// 다시 실행하면 World 루트(와 기존 평면 Ground)만 지우고 재생성한다.
@@ -48,6 +49,8 @@ public static class SalmonMapBuilder
         if (!AssetDatabase.IsValidFolder(AssetDir)) AssetDatabase.CreateFolder("Assets", "Map");
         var world = new GameObject("World").transform;
         BuildTerrain(world, CreateDirtMaterial());
+        foreach (var go in scene.GetRootGameObjects())
+            if (go.name == "GoalPool") GoalPoolBuilder.FitToGround(go);   // 새 지형에 물웅덩이를 다시 묻는다
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -67,9 +70,13 @@ public static class SalmonMapBuilder
         float t = Mathf.Clamp01((z - SafeEnd) / 10f);
         float n = Mathf.PerlinNoise(x * 0.15f + 100f, z * 0.08f + 100f) - 0.5f;
         n *= Mathf.Clamp01((Mathf.Abs(z - GoalZ) - 6f) / 8f);   // 산란지 자리 주변은 평평하게
+        n *= Mathf.Clamp01((Mathf.Abs(z - GoalPoolBuilder.PlaceZ) - 9f) / 8f);   // 물웅덩이 자리(앞뒤 약 8 m)도 평평하게 — 둘레가 지면과 고르게 맞도록
         float slope = Mathf.Max(0f, z - SafeEnd) * 0.012f;
         return t * (n * 0.4f + slope);
     }
+
+    /// 원래(파기 전) 지형 높이. 물웅덩이를 지면에 묻을 때 기준으로 쓴다
+    public static float GroundHeight(float x, float z) => HeightAt(x, z);
 
     /// 둑·절벽까지 포함한 지형 높이
     private static float HeightAt(float x, float z)
