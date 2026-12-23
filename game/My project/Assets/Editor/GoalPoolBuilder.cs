@@ -10,18 +10,22 @@ using UnityEngine.UI;
 /// <summary>
 /// 물웅덩이 (document/기획서/Salmon2_물웅덩이_기획서 v1.0, 12.13 변경 반영).
 ///
-/// [Salmon > Build Goal Pool Prefab] : Assets/Prefabs/GoalPool.prefab 생성. 아트 모델이 오기 전까지 원판 2장으로 된 임시 모양이다.
-///   GoalPool (루트) : GoalPool.cs. Layer Default. 트리거 없음
-///   ├ Mud / Water   : 임시 모양(흙 원판 + 물 원판). 솔리드 MeshCollider — 연어가 여기에 닿으면 승리 판정
-///   │                 (아트 모델로 바꿀 때도 모델에 솔리드 콜라이더를 붙이면 그대로 동작)
+/// [Salmon > Build Goal Pool Prefab] : Assets/Prefabs/GoalPool.prefab 생성. 아트팀 모델 Assets/Models/Puddle_Terrain/Puddle_Terrain.obj 사용.
+///   GoalPool (루트) : GoalPool.cs. Layer Default. 트리거 없음. 루트 = 지형 높이
+///   ├ Model         : 아트 모델. 12.17 회의 값 Scale (1.5, 1, 1.5), Position y −0.2 (모델 1단위 = 1 m → 약 14.5 × 16 m, 강폭과 비슷)
+///   │ ├ terrain     : 둘레 흙(움푹한 그릇)  ┐
+///   │ ├ water       : 수면(얇은 판)          ├ 각각 솔리드 MeshCollider — 연어가 어디에 닿아도(바위 포함) 승리 판정
+///   │ └ rock1~3     : 가장자리 바위          ┘ MTL이 전부 검정이라 개발팀 색(흙 갈색·물 파랑·바위 회색)을 쓴다
 ///   └ EggBurst      : 산란 연출 ParticleSystem. 꼬리 쪽 배 아래에서 좁은 원뿔로 아래·뒤로 천천히 흘러나와
-///                     물 위에 쌓인다(충돌 ON, 다시 시작 전까지 유지). 알 모양은 더블점프 알과 같은 구·EggMaterial
+///                     수면 위에 쌓인다(충돌 ON, 다시 시작 전까지 유지). 알 모양은 더블점프 알과 같은 구·EggMaterial
 ///
 /// [Salmon > Place Goal Pool In Main] : Main.unity에 물웅덩이·GameManager·결과 UI(상단 문구 + 버튼 3개)를 놓고 서로 연결한다.
 ///   위치는 12.9 회의대로 맵 중앙(z 170)의 강바닥 중심선. 기획서 최종 위치는 맵 끝(z 335, 이미 평평하게 만들어 둠)이다.
-///   원판 윗면이 지형에 묻히지 않도록 웅덩이 범위에서 가장 높은 지면에 맞춘다(흙 원판은 아래로 1 m 두꺼워 틈을 가린다).
+///   루트 높이는 강바닥(중심 반경 5 m) 안 가장 높은 지면. 모델 아래쪽 치마(−1.65 m)가 지형 요철 틈을 가린다.
 ///   Main.unity를 Build Settings에 등록한다(다시 시작 버튼이 buildIndex로 씬을 다시 불러오므로 필요).
 ///   다시 실행하면 GoalPool·ResultUI를 지우고 다시 만든다.
+///
+/// [Salmon > Update Goal Pool In Main] : 프리팹을 다시 만들고 Main.unity의 물웅덩이만 바꿔 놓는다(결과 UI·GameManager는 그대로).
 /// </summary>
 public static class GoalPoolBuilder
 {
@@ -31,10 +35,14 @@ public static class GoalPoolBuilder
     private const string ScenePath = "Assets/Scenes/Main.unity";
     private const string UrpParticleMatPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/ParticlesUnlit.mat";
     private const float PlaceZ = 170f;      // 맵(z −15 ~ 355) 중앙
-    private const float PoolRadius = 5f;    // 흙 원판 반지름
+    private const float GroundSampleRadius = 5f;  // 루트 높이를 찾는 범위(강바닥 반폭 7 m 안). 모델은 강폭만 해서 더 넓게 재면 둑 높이가 잡힌다
+    private const string ModelPath = "Assets/Models/Puddle_Terrain/Puddle_Terrain.obj";
+    private static readonly Vector3 ModelScale = new Vector3(1.5f, 1f, 1.5f);   // 12.17 회의
+    private static readonly Vector3 ModelOffset = new Vector3(0f, -.2f, 0f);    // 12.17 회의
 
     private static readonly Color MudColor = new Color(0.30f, 0.22f, 0.15f);
     private static readonly Color WaterColor = new Color(0.20f, 0.45f, 0.70f);
+    private static readonly Color RockColor = new Color(0.42f, 0.41f, 0.40f);
     private const string EggMaterialPath = "Assets/Materials/EggMaterial.mat"; // 더블점프 알과 같은 재질
 
     [MenuItem("Salmon/Build Goal Pool Prefab")]
@@ -43,15 +51,35 @@ public static class GoalPoolBuilder
     /// batchmode: ... -executeMethod GoalPoolBuilder.Build
     public static void Build()
     {
+        ConfigureImporter();
+        var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+        if (!modelAsset) { Debug.LogError($"[GoalPool] 모델 없음: {ModelPath}"); return; }
         var mud = CreateMaterial("GoalPool_Mud", MudColor, .1f);
         var water = CreateMaterial("GoalPool_Water", WaterColor, .9f);
+        var rock = CreateMaterial("GoalPool_Rock", RockColor, .2f);
 
         var root = new GameObject("GoalPool");
         try
         {
-            // 원기둥 메쉬는 높이 2 → scale y 0.55 = 두께 1.1 m. 흙: 윗면 +0.1, 아래로 1 m / 물: 윗면 +0.13
-            CreateDisc("Mud", root.transform, -.45f, new Vector3(PoolRadius * 2f, .55f, PoolRadius * 2f), mud);
-            CreateDisc("Water", root.transform, .03f, new Vector3(8f, .1f, 8f), water);
+            var model = new GameObject("Model").transform;
+            model.SetParent(root.transform, false);
+            model.localPosition = ModelOffset; model.localScale = ModelScale;
+            int parts = 0;
+            foreach (var mf in modelAsset.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!mf.sharedMesh) continue;
+                string n = mf.gameObject.name.ToLowerInvariant();
+                Material mat = n.Contains("water") ? water : n.Contains("rock") ? rock : mud;
+                var go = new GameObject(mf.gameObject.name);
+                go.transform.SetParent(model, false);
+                go.transform.localPosition = mf.transform.localPosition; go.transform.localRotation = mf.transform.localRotation; go.transform.localScale = mf.transform.localScale;
+                go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
+                var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+                r.shadowCastingMode = n.Contains("water") ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;   // 솔리드: 연어가 닿으면 승리 판정
+                parts++;
+            }
+            if (parts == 0) { Debug.LogError($"[GoalPool] 모델에 메쉬 없음: {ModelPath}"); return; }
             var burst = CreateEggBurst(root.transform);
 
             var pool = root.AddComponent<GoalPool>();
@@ -68,6 +96,57 @@ public static class GoalPoolBuilder
         Debug.Log($"[GoalPool] 프리팹 생성: {PrefabPath}");
     }
 
+    /// OBJ 가져오기: MTL 머티리얼(전부 검정)은 쓰지 않고, MeshCollider(비균일 스케일)용으로 읽기 허용
+    private static void ConfigureImporter()
+    {
+        var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
+        if (!importer) return;
+        bool dirty = false;
+        if (importer.materialImportMode != ModelImporterMaterialImportMode.None) { importer.materialImportMode = ModelImporterMaterialImportMode.None; dirty = true; }
+        if (importer.importAnimation) { importer.importAnimation = false; dirty = true; }
+        if (!importer.isReadable) { importer.isReadable = true; dirty = true; }
+        if (dirty) importer.SaveAndReimport();
+    }
+
+    [MenuItem("Salmon/Update Goal Pool In Main")]
+    public static void UpdateInMainMenu()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        UpdateInMain();
+    }
+
+    /// batchmode: ... -executeMethod GoalPoolBuilder.UpdateInMain
+    /// 프리팹을 다시 만들고 Main.unity의 물웅덩이만 다시 놓는다. 결과 UI·GameManager는 건드리지 않는다
+    public static void UpdateInMain()
+    {
+        Build();
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var gm = Object.FindFirstObjectByType<GameManager>();
+        if (!gm) { Debug.LogError("[GoalPool] GameManager 없음: Place Goal Pool In Main 먼저 실행"); return; }
+        Vector3 pos = PlacePool(scene, gm);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log($"[GoalPool] Main 물웅덩이 갱신: {pos}");
+    }
+
+    /// 기존 GoalPool을 지우고 맵 중앙의 강바닥 중심선에 다시 놓은 뒤 GameManager·카메라를 연결한다
+    private static Vector3 PlacePool(UnityEngine.SceneManagement.Scene scene, GameManager gm)
+    {
+        foreach (var go in scene.GetRootGameObjects()) if (go.name == "GoalPool") Object.DestroyImmediate(go);
+        Vector3 pos = new Vector3(SalmonMapBuilder.CenterX(PlaceZ), 0f, PlaceZ);
+        Physics.SyncTransforms();
+        if (!HighestGround(pos, GroundSampleRadius, out pos.y))
+            Debug.LogWarning("[GoalPool] 지면을 찾지 못해 y=0에 놓습니다. Salmon > Build Map 먼저 실행 필요");
+        var poolGo = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath), scene);
+        poolGo.name = "GoalPool";
+        poolGo.transform.SetPositionAndRotation(pos, Quaternion.identity);
+        var poolSo = new SerializedObject(poolGo.GetComponent<GoalPool>());
+        poolSo.FindProperty("gameManager").objectReferenceValue = gm;
+        poolSo.FindProperty("cameraFollow").objectReferenceValue = Object.FindFirstObjectByType<CameraFollow>();
+        poolSo.ApplyModifiedPropertiesWithoutUndo();
+        return pos;
+    }
+
     [MenuItem("Salmon/Place Goal Pool In Main")]
     public static void PlaceInMainMenu()
     {
@@ -79,19 +158,9 @@ public static class GoalPoolBuilder
     public static void PlaceInMain()
     {
         Build();
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         foreach (var go in scene.GetRootGameObjects())
-            if (go.name == "GoalPool" || go.name == "ResultUI") Object.DestroyImmediate(go);
-
-        // 물웅덩이: 맵 중앙의 강바닥 중심선. 높이는 웅덩이 범위 안 가장 높은 지면
-        Vector3 pos = new Vector3(SalmonMapBuilder.CenterX(PlaceZ), 0f, PlaceZ);
-        Physics.SyncTransforms();
-        if (!HighestGround(pos, PoolRadius, out pos.y))
-            Debug.LogWarning("[GoalPool] 지면을 찾지 못해 y=0에 놓습니다. Salmon > Build Map 먼저 실행 필요");
-        var poolGo = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-        poolGo.name = "GoalPool";
-        poolGo.transform.SetPositionAndRotation(pos, Quaternion.identity);
+            if (go.name == "ResultUI") Object.DestroyImmediate(go);
 
         // GameManager: _Managers 에 붙인다
         GameObject managers = null;
@@ -111,10 +180,8 @@ public static class GoalPoolBuilder
         gmSo.FindProperty("titleButton").objectReferenceValue = titleButton;
         gmSo.ApplyModifiedPropertiesWithoutUndo();
 
-        var poolSo = new SerializedObject(poolGo.GetComponent<GoalPool>());
-        poolSo.FindProperty("gameManager").objectReferenceValue = gm;
-        poolSo.FindProperty("cameraFollow").objectReferenceValue = Object.FindFirstObjectByType<CameraFollow>();
-        poolSo.ApplyModifiedPropertiesWithoutUndo();
+        // 물웅덩이: 맵 중앙의 강바닥 중심선
+        Vector3 pos = PlacePool(scene, gm);
 
         if (!Object.FindFirstObjectByType<EventSystem>())
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -204,18 +271,6 @@ public static class GoalPoolBuilder
     }
 
     // ───────── 프리팹 부품 ─────────
-
-    private static void CreateDisc(string name, Transform parent, float y, Vector3 scale, Material mat)
-    {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        go.name = name;
-        Object.DestroyImmediate(go.GetComponent<Collider>()); // 기본 CapsuleCollider는 납작한 원판 모양과 달라서 교체
-        go.AddComponent<MeshCollider>().sharedMesh = go.GetComponent<MeshFilter>().sharedMesh;
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = new Vector3(0f, y, 0f);
-        go.transform.localScale = scale;
-        var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off;
-    }
 
     private static ParticleSystem CreateEggBurst(Transform parent)
     {
