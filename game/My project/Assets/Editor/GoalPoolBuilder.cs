@@ -17,6 +17,7 @@ using UnityEngine.UI;
 ///   │ ├ terrain     : 둘레 흙(움푹한 그릇)  ┐
 ///   │ ├ water       : 수면(얇은 판)          ├ 각각 솔리드 MeshCollider — 연어가 어디에 닿아도(바위 포함) 승리 판정
 ///   │ └ rock1~3     : 가장자리 바위          ┘ MTL이 전부 검정이라 개발팀 색(흙 갈색·물 파랑·바위 회색)을 쓴다
+///   ├ SpawnPoint    : 수면 가운데(수면 판 범위 중심, 윗면 높이). 물가에 닿았을 때 연어가 점프해 가는 곳 (12.23 요청)
 ///   └ EggBurst      : 산란 연출 ParticleSystem. 꼬리 쪽 배 아래에서 좁은 원뿔로 아래·뒤로 천천히 흘러나와
 ///                     수면 위에 쌓인다(충돌 ON, 다시 시작 전까지 유지). 알 모양은 더블점프 알과 같은 구·EggMaterial
 ///
@@ -87,11 +88,14 @@ public static class GoalPoolBuilder
                 parts++;
             }
             if (parts == 0) { Debug.LogError($"[GoalPool] 모델에 메쉬 없음: {ModelPath}"); return; }
+            Transform spawn = CreateSpawnPoint(root.transform, out Collider waterCol);
             var burst = CreateEggBurst(root.transform);
 
             var pool = root.AddComponent<GoalPool>();
             var so = new SerializedObject(pool);
             so.FindProperty("eggBurst").objectReferenceValue = burst;
+            so.FindProperty("spawnPoint").objectReferenceValue = spawn;
+            so.FindProperty("waterSurface").objectReferenceValue = waterCol;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             if (!AssetDatabase.IsValidFolder(PrefabDir)) AssetDatabase.CreateFolder("Assets", "Prefabs");
@@ -101,6 +105,27 @@ public static class GoalPoolBuilder
 
         AssetDatabase.SaveAssets();
         Debug.Log($"[GoalPool] 프리팹 생성: {PrefabPath}");
+    }
+
+    /// 수면 판 범위의 가운데, 윗면 높이에 SpawnPoint를 만든다. 그 자리 위에서 내려다본 가장 위 면이 수면이 아니면 경고
+    private static Transform CreateSpawnPoint(Transform root, out Collider water)
+    {
+        water = null;
+        foreach (var c in root.GetComponentsInChildren<Collider>())
+            if (c.name.ToLowerInvariant().Contains("water")) { water = c; break; }
+        var t = new GameObject("SpawnPoint").transform;
+        t.SetParent(root, false);
+        if (!water) { Debug.LogWarning("[GoalPool] 수면(water) 콜라이더 없음: SpawnPoint를 루트에 둡니다"); return t; }
+        Physics.SyncTransforms();
+        Bounds b = water.bounds;   // 루트가 원점·회전 없음이라 월드 = 로컬
+        Vector3 p = new Vector3(b.center.x, b.max.y, b.center.z);
+        if (water.Raycast(new Ray(p + Vector3.up * 10f, Vector3.down), out RaycastHit hit, 20f)) p.y = hit.point.y;
+        else Debug.LogWarning("[GoalPool] 수면 범위 가운데가 수면 위가 아닙니다. SpawnPoint 위치를 확인하세요");
+        foreach (var c in root.GetComponentsInChildren<Collider>())
+            if (c != water && c.Raycast(new Ray(p + Vector3.up * 10f, Vector3.down), out RaycastHit other, 20f) && other.point.y > p.y + .01f)
+                Debug.LogWarning($"[GoalPool] SpawnPoint 위에 {c.name}가 있습니다. 위치를 확인하세요");
+        t.localPosition = p;
+        return t;
     }
 
     /// OBJ 가져오기: MTL 머티리얼(전부 검정)은 쓰지 않고, MeshCollider(비균일 스케일)용으로 읽기 허용

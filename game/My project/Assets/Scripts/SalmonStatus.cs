@@ -90,7 +90,7 @@ public class SalmonStatus : MonoBehaviour
         if (State == SalmonState.Victory) { RecordVictoryContact(c); return; }
         if (c.collider.GetComponentInParent<FishermanAI>()) { Die(); return; }
         GoalPool pool = c.collider.GetComponentInParent<GoalPool>();
-        if (pool) pool.Reach(this);
+        if (pool) pool.Reach(this, c.collider);
     }
     private void OnCollisionStay(Collision c) { if (State == SalmonState.Victory) RecordVictoryContact(c); }
 
