@@ -398,7 +398,7 @@ public static class GoalPoolBuilder
 
         NewButton("RestartButton", row.transform, font, "다시 시작", gm.Restart);
         NewButton("QuitButton", row.transform, font, "끄기", gm.QuitGame);
-        titleButton = NewButton("TitleButton", row.transform, font, "메인화면", gm.GoToTitle);   // 기획서 "바탕화면" → 12.23 요청으로 "메인화면"
+        titleButton = NewButton("TitleButton", row.transform, font, "타이틀", gm.GoToTitle);   // 기획서 "바탕화면" → 12.23 요청으로 "타이틀"
 
         root.SetActive(false);
         return root;
