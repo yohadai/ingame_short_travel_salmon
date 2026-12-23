@@ -5154,6 +5154,9 @@ MonoBehaviour:
     \uC54C\uC774 \uC5C6\uC5B4 \uB300\uB97C \uC787\uC9C0 \uBABB\uD558\uC600\uC2B5\uB2C8\uB2E4."
   spawnDuration: 1.5
   spawnBackTilt: 0.6
+  settleTimeout: 1.5
+  slideOffSpeed: 1
+  perchGap: 0.2
   eggBurst: {fileID: 8168400626209419291}
   gameManager: {fileID: 0}
   cameraFollow: {fileID: 0}

@@ -87,9 +87,34 @@ public class SalmonStatus : MonoBehaviour
     // 물웅덩이 모델에 닿으면 승리 판정 (판정 자체는 GoalPool.Reach)
     private void OnCollisionEnter(Collision c)
     {
+        if (State == SalmonState.Victory) { RecordVictoryContact(c); return; }
         if (c.collider.GetComponentInParent<FishermanAI>()) { Die(); return; }
         GoalPool pool = c.collider.GetComponentInParent<GoalPool>();
         if (pool) pool.Reach(this);
+    }
+    private void OnCollisionStay(Collision c) { if (State == SalmonState.Victory) RecordVictoryContact(c); }
+
+    // 물웅덩이 도착 뒤 받침 판정(GoalPool). 마지막으로 읽은 뒤 생긴 접촉을 모은다.
+    // 받침 = 배 바로 아래(좌우 BellyHalfWidth 안)에 닿은 완만한 면(경사 약 45° 이하).
+    // 모든 접촉은 접촉점에서 몸 쪽으로 미는 수평 방향으로도 모은다(걸린 곳에서 떨어뜨릴 때 쓴다)
+    private const float BellyHalfWidth = .25f;   // 화면상 몸통 반폭(충돌 캡슐 반지름 0.4보다 가늘다)
+    private bool victorySupported; private Vector3 victoryAway;
+    private void RecordVictoryContact(Collision c)
+    {
+        for (int i = 0; i < c.contactCount; i++)
+        {
+            ContactPoint p = c.GetContact(i);
+            if (p.normal.y >= .7f && Mathf.Abs(transform.InverseTransformPoint(p.point).x) <= BellyHalfWidth) victorySupported = true;
+            Vector3 away = transform.position - p.point; away.y = 0f; victoryAway += away;
+        }
+    }
+    /// 받쳐 주는 면이 있으면 true. away = 닿은 곳들에서 떨어지는 수평 방향(정규화), 아무 접촉도 없으면 0
+    public bool TakeVictoryContact(out Vector3 away)
+    {
+        bool supported = victorySupported;
+        away = victoryAway.sqrMagnitude > 1e-6f ? victoryAway.normalized : Vector3.zero;
+        victorySupported = false; victoryAway = Vector3.zero;
+        return supported;
     }
     public void ApplyKnockback(Vector3 dir, float horizontalSpeed, float upSpeed)
     { if (State != SalmonState.Active) return; State = SalmonState.Knockback; knockbackAt = Time.time + knockbackMinTime; rb.linearVelocity = Vector3.ProjectOnPlane(dir, Vector3.up).normalized * horizontalSpeed + Vector3.up * upSpeed; }

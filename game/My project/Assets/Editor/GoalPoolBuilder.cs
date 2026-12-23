@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
@@ -21,7 +22,12 @@ using UnityEngine.UI;
 ///
 /// [Salmon > Place Goal Pool In Main] : Main.unity에 물웅덩이·GameManager·결과 UI(상단 문구 + 버튼 3개)를 놓고 서로 연결한다.
 ///   위치는 12.9 회의대로 맵 중앙(z 170)의 강바닥 중심선. 기획서 최종 위치는 맵 끝(z 335, 이미 평평하게 만들어 둠)이다.
-///   루트 높이는 강바닥(중심 반경 5 m) 안 가장 높은 지면. 모델 아래쪽 치마(−1.65 m)가 지형 요철 틈을 가린다.
+///   지면에 묻는다(12.23 요청: 단차 거의 없게) — FitToGround
+///     · 기울기: 강바닥이 상류로 완만한 오르막(1 m에 1.2 cm)이라, 바깥 테두리 아래 지면에 맞춘 평면만큼 살짝 기울인다(약 0.7°)
+///     · 루트 높이: 둘레 바깥 테두리(윗면이 끝나는 선) 높이 − 지면 높이의 중앙값이 0이 되도록 내린다 → 모델 아래쪽 치마는 땅에 묻힘.
+///       파낸 뒤 실제 지면 메쉬로 다시 재서 중앙값이 0에 가까워질 때까지 몇 번 맞춘다
+///     · 강바닥 파기: 웅덩이 윗면(둘레·수면)이 보이도록, 그 아래 강바닥 정점을 윗면보다 조금 낮게 내린다(Assets/Map/RiverbedMesh.asset).
+///       매번 원래 높이로 되돌린 뒤 파므로 다시 실행해도 같다. Build Map을 다시 돌리면 그 안에서 다시 맞춘다
 ///   Main.unity를 Build Settings에 등록한다(다시 시작 버튼이 buildIndex로 씬을 다시 불러오므로 필요).
 ///   다시 실행하면 GoalPool·ResultUI를 지우고 다시 만든다.
 ///
@@ -34,8 +40,9 @@ public static class GoalPoolBuilder
     private const string MatDir = "Assets/Materials/GoalPool";
     private const string ScenePath = "Assets/Scenes/Main.unity";
     private const string UrpParticleMatPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/ParticlesUnlit.mat";
-    private const float PlaceZ = 170f;      // 맵(z −15 ~ 355) 중앙
-    private const float GroundSampleRadius = 5f;  // 루트 높이를 찾는 범위(강바닥 반폭 7 m 안). 모델은 강폭만 해서 더 넓게 재면 둑 높이가 잡힌다
+    public const float PlaceZ = 170f;       // 맵(z −15 ~ 355) 중앙. SalmonMapBuilder가 이 주변 강바닥 요철을 평평하게 한다
+    private const int OutlineRays = 180;     // 바깥 테두리 높이를 재는 방향 수(2°마다)
+    private const float CarveMargin = .05f;  // 판 강바닥이 웅덩이 윗면보다 낮은 정도
     private const string ModelPath = "Assets/Models/Puddle_Terrain/Puddle_Terrain.obj";
     private static readonly Vector3 ModelScale = new Vector3(1.5f, 1f, 1.5f);   // 12.17 회의
     private static readonly Vector3 ModelOffset = new Vector3(0f, -.2f, 0f);    // 12.17 회의
@@ -129,17 +136,15 @@ public static class GoalPoolBuilder
         Debug.Log($"[GoalPool] Main 물웅덩이 갱신: {pos}");
     }
 
-    /// 기존 GoalPool을 지우고 맵 중앙의 강바닥 중심선에 다시 놓은 뒤 GameManager·카메라를 연결한다
+    /// 기존 GoalPool을 지우고 맵 중앙의 강바닥 중심선에 다시 놓은 뒤(지면에 묻기) GameManager·카메라를 연결한다
     private static Vector3 PlacePool(UnityEngine.SceneManagement.Scene scene, GameManager gm)
     {
         foreach (var go in scene.GetRootGameObjects()) if (go.name == "GoalPool") Object.DestroyImmediate(go);
-        Vector3 pos = new Vector3(SalmonMapBuilder.CenterX(PlaceZ), 0f, PlaceZ);
-        Physics.SyncTransforms();
-        if (!HighestGround(pos, GroundSampleRadius, out pos.y))
-            Debug.LogWarning("[GoalPool] 지면을 찾지 못해 y=0에 놓습니다. Salmon > Build Map 먼저 실행 필요");
         var poolGo = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath), scene);
         poolGo.name = "GoalPool";
-        poolGo.transform.SetPositionAndRotation(pos, Quaternion.identity);
+        poolGo.transform.SetPositionAndRotation(new Vector3(SalmonMapBuilder.CenterX(PlaceZ), 0f, PlaceZ), Quaternion.identity);
+        FitToGround(poolGo);
+        Vector3 pos = poolGo.transform.position;
         var poolSo = new SerializedObject(poolGo.GetComponent<GoalPool>());
         poolSo.FindProperty("gameManager").objectReferenceValue = gm;
         poolSo.FindProperty("cameraFollow").objectReferenceValue = Object.FindFirstObjectByType<CameraFollow>();
@@ -193,21 +198,151 @@ public static class GoalPoolBuilder
     }
 
     /// center 주변 반지름 radius 원 안의 지면(Ground) 최고 높이
-    private static bool HighestGround(Vector3 center, float radius, out float y)
+    /// 물웅덩이를 지면에 묻는다. 루트 높이를 정한 뒤 그 아래 강바닥을 판다. SalmonMapBuilder.Build 도 지형을 만든 뒤 부른다
+    public static void FitToGround(GameObject pool)
     {
-        y = 0f; bool found = false; int mask = LayerMask.GetMask("Ground");
-        for (float dx = -radius; dx <= radius; dx += .5f)
-            for (float dz = -radius; dz <= radius; dz += .5f)
-            {
-                if (dx * dx + dz * dz > radius * radius) continue;
-                Vector3 p = center + new Vector3(dx, 50f, dz);
-                if (!Physics.Raycast(p, Vector3.down, out RaycastHit hit, 100f, mask, QueryTriggerInteraction.Ignore)) continue;
-                if (!found || hit.point.y > y) { y = hit.point.y; found = true; }
-            }
-        return found;
+        var rim = new List<Collider>(); var surface = new List<Collider>();
+        foreach (var c in pool.GetComponentsInChildren<MeshCollider>())
+        {
+            string n = c.name.ToLowerInvariant();
+            if (n.Contains("rock")) continue;            // 바위는 둘레 위에 얹힌 것. 높이·파기 기준에서 뺀다
+            surface.Add(c);
+            if (!n.Contains("water")) rim.Add(c);
+        }
+        if (rim.Count == 0) { Debug.LogError("[GoalPool] 둘레(terrain) 콜라이더 없음"); return; }
+
+        Transform t = pool.transform;
+        Vector3 pos = t.position; pos.y = 0f; t.SetPositionAndRotation(pos, Quaternion.identity);
+        Physics.SyncTransforms();
+        Bounds b = Bounds(surface);
+        float reach = Mathf.Max(b.extents.x, b.extents.z) + 1f;
+
+        // 1) 기울기: 바깥 테두리 점 아래 원래 지면에 평면 y = a + bx·dx + bz·dz 를 맞춘다
+        var edge = Outline(rim, pos, reach);
+        if (edge.Count < 3) { Debug.LogError("[GoalPool] 둘레 윗면을 찾지 못함"); return; }
+        FitPlane(edge, pos, out float gx, out float gz);
+        t.rotation = Quaternion.FromToRotation(Vector3.up, new Vector3(-gx, 1f, -gz).normalized);
+        Physics.SyncTransforms();
+
+        // 2) 높이: 바깥 테두리 − 원래 지면의 중앙값이 0이 되게
+        pos.y = -MedianStep(Outline(rim, pos, reach), SalmonMapBuilder.GroundHeight);
+        t.position = pos; Physics.SyncTransforms();
+
+        // 3) 파기 → 파낸 실제 지면으로 다시 재서 맞춘다(정점 사이 보간 때문에 테두리 바로 앞 지면이 조금 낮아짐)
+        var terrainCol = GameObject.Find("World/Terrain")?.GetComponent<MeshCollider>();
+        System.Func<float, float, float> meshGround = (x, z) =>
+            terrainCol.Raycast(new Ray(new Vector3(x, 500f, z), Vector3.down), out RaycastHit h, 1000f) ? h.point.y : SalmonMapBuilder.GroundHeight(x, z);
+        float m = 0f;
+        for (int i = 0; i < 5; i++)
+        {
+            CarveGround(surface, Bounds(surface));
+            if (!terrainCol) break;
+            m = MedianStep(Outline(rim, pos, reach), meshGround);
+            if (Mathf.Abs(m) < .01f || i == 4) break;
+            pos.y -= m; t.position = pos; Physics.SyncTransforms();
+        }
+        Debug.Log($"[GoalPool] 지면에 묻기: 루트 y {pos.y:0.00}, 기울기 {Vector3.Angle(Vector3.up, t.up):0.00}°, 바깥 테두리 − 지면 중앙값 {m:0.00} m");
     }
 
-    // ───────── 결과 UI (기획서 7장): 상단 문구 / 가운데 비움(회전하는 연어) / 연어 아래 버튼 3개 ─────────
+    /// 중심에서 바깥으로 OutlineRays 방향마다 둘레 윗면이 끝나는 점(바깥 테두리)
+    private static List<Vector3> Outline(List<Collider> rim, Vector3 center, float reach)
+    {
+        var pts = new List<Vector3>();
+        for (int k = 0; k < OutlineRays; k++)
+        {
+            float a = k * 2f * Mathf.PI / OutlineRays; bool found = false; Vector3 last = Vector3.zero;
+            Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            for (float d = 0f; d < reach; d += .05f)
+            {
+                Vector3 p = center + dir * d;
+                if (TopSurface(rim, p.x, p.z, out float y)) { last = new Vector3(p.x, y, p.z); found = true; }
+            }
+            if (found) pts.Add(last);
+        }
+        return pts;
+    }
+
+    private static float MedianStep(List<Vector3> edge, System.Func<float, float, float> ground)
+    {
+        var rel = new List<float>();
+        foreach (var p in edge) rel.Add(p.y - ground(p.x, p.z));
+        rel.Sort();
+        return rel.Count > 0 ? rel[rel.Count / 2] : 0f;
+    }
+
+    /// 점들 아래 원래 지면 높이에 평면 y = a + gx·(x−cx) + gz·(z−cz) 를 최소제곱으로 맞춘 기울기
+    private static void FitPlane(List<Vector3> pts, Vector3 c, out float gx, out float gz)
+    {
+        double sxx = 0, sxz = 0, szz = 0, sxy = 0, szy = 0, sx = 0, sz = 0, sy = 0; int n = pts.Count;
+        foreach (var p in pts)
+        {
+            double x = p.x - c.x, z = p.z - c.z, y = SalmonMapBuilder.GroundHeight(p.x, p.z);
+            sx += x; sz += z; sy += y; sxx += x * x; sxz += x * z; szz += z * z; sxy += x * y; szy += z * y;
+        }
+        // 평균을 빼서 a를 없앤 2×2 정규방정식
+        double mx = sx / n, mz = sz / n, my = sy / n;
+        double cxx = sxx - n * mx * mx, cxz = sxz - n * mx * mz, czz = szz - n * mz * mz, cxy = sxy - n * mx * my, czy = szy - n * mz * my;
+        double det = cxx * czz - cxz * cxz;
+        if (System.Math.Abs(det) < 1e-9) { gx = gz = 0f; return; }
+        gx = (float)((cxy * czz - czy * cxz) / det); gz = (float)((czy * cxx - cxy * cxz) / det);
+    }
+
+    /// 강바닥 정점을 원래 높이로 되돌린 뒤, 웅덩이 윗면(위를 향한 면) 바로 아래에 있는 정점만 윗면보다 CarveMargin 낮게 내린다.
+    /// 깊이는 정점 사이(0.75 × 1 m)에서 지면이 윗면을 뚫지 않도록 주변 ±0.5 m 윗면 중 가장 낮은 높이 기준.
+    /// 테두리 바깥(치마 위) 정점은 건드리지 않는다 — 테두리 바로 바깥 땅이 꺼지면 단차가 다시 생긴다.
+    /// 단, 둘레가 물까지 파인 홈처럼 주변 ±0.5 m에 수면이 보이는 정점은 판다(땅이 수면을 덮지 않게)
+    private static void CarveGround(List<Collider> surface, Bounds b)
+    {
+        var terrain = GameObject.Find("World/Terrain");
+        var mf = terrain ? terrain.GetComponent<MeshFilter>() : null;
+        if (!mf || !mf.sharedMesh) { Debug.LogWarning("[GoalPool] World/Terrain 없음: 강바닥을 파지 않습니다. Salmon > Build Map 먼저 실행 필요"); return; }
+        Mesh mesh = mf.sharedMesh; Transform t = terrain.transform;
+        Vector3[] verts = mesh.vertices; int carved = 0;
+        for (int i = 0; i < verts.Length; i++)
+        {
+            Vector3 w = t.TransformPoint(verts[i]);
+            w.y = SalmonMapBuilder.GroundHeight(w.x, w.z);   // 원래 높이(다시 실행해도 같은 결과)
+            if (w.x > b.min.x - .5f && w.x < b.max.x + .5f && w.z > b.min.z - .5f && w.z < b.max.z + .5f)
+            {
+                bool under = TopSurface(surface, w.x, w.z, out _, out _), nearWater = false;
+                float lowest = float.MaxValue;
+                for (float dx = -.5f; dx <= .5f; dx += .25f)
+                    for (float dz = -.5f; dz <= .5f; dz += .25f)
+                        if (TopSurface(surface, w.x + dx, w.z + dz, out float y, out Collider top))
+                        {
+                            lowest = Mathf.Min(lowest, y);
+                            if (top.name.ToLowerInvariant().Contains("water")) nearWater = true;
+                        }
+                if ((under || nearWater) && lowest < float.MaxValue && w.y > lowest - CarveMargin) { w.y = lowest - CarveMargin; carved++; }
+            }
+            verts[i] = t.InverseTransformPoint(w);
+        }
+        mesh.vertices = verts; mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        var mc = terrain.GetComponent<MeshCollider>();
+        if (mc) { mc.sharedMesh = null; mc.sharedMesh = mesh; }
+        EditorUtility.SetDirty(mesh); AssetDatabase.SaveAssets();
+        Physics.SyncTransforms();
+        Debug.Log($"[GoalPool] 강바닥 파기: 정점 {carved}개");
+    }
+
+    /// (x, z)에서 위에서 내려다본 가장 위의 면이 위를 향한 면(경사 60° 미만)이면 그 높이. 옆면(치마)이나 빈 곳이면 false
+    private static bool TopSurface(List<Collider> cols, float x, float z, out float y) => TopSurface(cols, x, z, out y, out _);
+
+    private static bool TopSurface(List<Collider> cols, float x, float z, out float y, out Collider top)
+    {
+        y = 0f; top = null; Vector3 normal = Vector3.zero;
+        var ray = new Ray(new Vector3(x, 500f, z), Vector3.down);
+        foreach (var c in cols)
+            if (c.Raycast(ray, out RaycastHit hit, 1000f) && (!top || hit.point.y > y)) { y = hit.point.y; normal = hit.normal; top = c; }
+        return top && normal.y > .5f;
+    }
+
+    private static Bounds Bounds(List<Collider> cols)
+    {
+        Bounds b = cols[0].bounds;
+        foreach (var c in cols) b.Encapsulate(c.bounds);
+        return b;
+    }
 
     private static GameObject BuildResultUI(GameManager gm, out Text message, out Button titleButton)
     {
