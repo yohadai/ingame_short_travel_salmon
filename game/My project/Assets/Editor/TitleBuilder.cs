@@ -13,7 +13,7 @@ using UnityEngine.UI;
 ///             Main.unity의 지형·물웅덩이 위치를 그대로 읽어 오므로 Build Map / Update Goal Pool 뒤에 다시 실행하면 맞춰진다
 ///   Canvas  : 제목(연어게임) + 버튼 3개(게임 시작 / 방법 보기 / 나가기) 세로 가운데, 방법 보기 패널.
 ///             TitleMenu가 버튼 동작과, 나중에 받을 폰트·간판 이미지·배경 이미지 칸을 맡는다
-///   Build Settings : Title 0번, Main 1번 (결과 화면의 메인화면 버튼이 자동으로 켜진다)
+///   Build Settings : Title 0번, Main 1번 (결과 화면의 타이틀 버튼이 자동으로 켜진다)
 /// 다시 실행하면 Title.unity를 새로 만든다.
 /// </summary>
 public static class TitleBuilder
