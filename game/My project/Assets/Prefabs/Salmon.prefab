@@ -147,7 +147,7 @@ MonoBehaviour:
   jumpInputDelay: 0.2
   groundDeceleration: 60
   maxEggs: 500
-  eggsPerDoubleJump: 5
+  eggsPerDoubleJump: 50
   groundMask:
     serializedVersion: 2
     m_Bits: 64

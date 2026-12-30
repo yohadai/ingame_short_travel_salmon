@@ -194,11 +194,11 @@ public static class TitleBuilder
         Key(p, "D", 48f, 176f); Key(p, "F", 108f, 176f);
         TopLeft(NewText("TurnText", p, "머리를 왼쪽 / 오른쪽으로", 20, Dark, TextAnchor.MiddleLeft), 172f, 176f, 260f, 48f);
         Key(p, "J", 48f, 248f);
-        TopLeft(NewText("JumpText", p, $"점프 / 공중에서 한 번 더\n<size=16><color=#{ColorUtility.ToHtmlStringRGB(Brown)}>더블점프는 알 5개를 써요</color></size>", 20, Dark, TextAnchor.MiddleLeft), 112f, 244f, 320f, 56f);
+        TopLeft(NewText("JumpText", p, $"점프 / 공중에서 한 번 더\n<size=16><color=#{ColorUtility.ToHtmlStringRGB(Brown)}>더블점프는 알 50개를 써요</color></size>", 20, Dark, TextAnchor.MiddleLeft), 112f, 244f, 320f, 56f);
         Key(p, "K", 48f, 324f);
         TopLeft(NewText("DashText", p, "누르고 있으면 대시", 20, Dark, TextAnchor.MiddleLeft), 112f, 324f, 320f, 48f);
 
-        // 목표 (수치: 연어 알 500개, 더블점프 1회 5개, 성공 기준 남은 더블점프 30회 = 알 150개). 조작 줄과 높이를 맞춘다
+        // 목표 (수치: 연어 알 500개, 더블점프 1회 50개 = 최대 10회, 성공 기준 남은 더블점프 3회 = 알 150개. 12.28 회의·12.30 결정). 조작 줄과 높이를 맞춘다
         TopLeft(NewText("GoalHeading", p, "목표", 30, Accent, TextAnchor.UpperLeft), 456f, 124f, 390f, 40f);
         string[] goals = {
             "말라 버린 계곡을 점프로 거슬러 올라\n물웅덩이에 닿으세요.",

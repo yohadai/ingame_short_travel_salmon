@@ -1284,7 +1284,7 @@ MonoBehaviour:
     m_VerticalOverflow: 1
     m_LineSpacing: 1
   m_Text: "\uC810\uD504 / \uACF5\uC911\uC5D0\uC11C \uD55C \uBC88 \uB354\n<size=16><color=#6B4F35>\uB354\uBE14\uC810\uD504\uB294
-    \uC54C 5\uAC1C\uB97C \uC368\uC694</color></size>"
+    \uC54C 50\uAC1C\uB97C \uC368\uC694</color></size>"
 --- !u!222 &507567825
 CanvasRenderer:
   m_ObjectHideFlags: 0

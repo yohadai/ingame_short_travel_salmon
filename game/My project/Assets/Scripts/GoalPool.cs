@@ -15,8 +15,8 @@ using UnityEngine;
 public class GoalPool : MonoBehaviour
 {
     [Header("결과 판정")]
-    [Tooltip("남은 더블점프 횟수(남은 알 ÷ 1회 소모량)가 이 값 이상이면 성공, 미만이면 실패")]
-    [SerializeField] private int minEggsForSuccess = 30;
+    [Tooltip("남은 더블점프 횟수(남은 알 ÷ 1회 소모량)가 이 값 이상이면 성공, 미만이면 실패. 12.30 결정: 최대 10회 중 3회 (기존 100회 중 30회와 같은 비율)")]
+    [SerializeField] private int minEggsForSuccess = 3;
     [Tooltip("성공 시 EggBurst 방출 개수")]
     [SerializeField] private int successBurstCount = 150;
     [Tooltip("실패 시 EggBurst 방출 개수 (0 = 방출 없음)")]
