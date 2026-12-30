@@ -7,6 +7,7 @@ using UnityEngine;
 ///   · 위치 : (z, 중심선에서 좌우 거리). 그 자리 강 중심선의 진행 방향 기준으로 + 오른쪽 / − 왼쪽. 높이는 강바닥(Ground)에 맞춘다
 ///   · 방향 : 곰은 그 자리 강 진행 방향(연어에게 등을 보임, 곰 기획서),
 ///            낚시꾼은 길과 직각으로 강 안쪽을 본다(낚시꾼 기획서). 오른쪽(+)에 있으면 왼쪽을, 왼쪽(−)에 있으면 오른쪽을 본다
+///   · 크기 : 목록의 scale (x·y·z 같게, 12.28 회의 기본 2). 0 이하면 1
 ///   · 씬   : TrackEnemies 루트 아래에 프리팹 인스턴스로 놓는다. 다시 실행하면 TrackEnemies를 지우고 새로 놓는다.
 ///            테스트용 Bear_Test·Fisherman_Test도 지운다
 /// [Salmon > Edit Track Enemy Layout] : 배치 목록 에셋을 선택한다(인스펙터에서 숫자 수정 → Place Track Enemies).
@@ -62,6 +63,7 @@ public static class TrackEnemyBuilder
             go.name = string.IsNullOrEmpty(e.name) ? e.kind.ToString() : e.name;
             go.transform.SetParent(root, false);
             go.transform.SetPositionAndRotation(pos, rot);
+            go.transform.localScale = Vector3.one * (e.scale > 0f ? e.scale : 1f);
         }
 
         EditorSceneManager.MarkSceneDirty(scene);
