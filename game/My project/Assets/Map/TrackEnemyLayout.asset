@@ -17,35 +17,44 @@ MonoBehaviour:
     kind: 0
     z: 38
     side: 3.5
+    scale: 2
   - name: Fisherman_A
     kind: 1
     z: 62
     side: -7
+    scale: 2
   - name: Bear_B
     kind: 0
     z: 82
     side: 0
+    scale: 2
   - name: Bear_C
     kind: 0
     z: 100
     side: -3.5
+    scale: 2
   - name: Bear_D
     kind: 0
     z: 100
     side: 3.5
+    scale: 2
   - name: Bear_E
     kind: 0
     z: 122
     side: -3
+    scale: 2
   - name: Fisherman_B
     kind: 1
     z: 128
     side: 7
+    scale: 2
   - name: Fisherman_C
     kind: 1
     z: 147
     side: -7
+    scale: 2
   - name: Bear_F
     kind: 0
     z: 152
     side: 3.5
+    scale: 2

@@ -12,6 +12,9 @@ public class TrackEnemyLayout : ScriptableObject
 {
     public enum Kind { Bear, Fisherman }
 
+    /// 적 크기 기본값 (12.28 회의: TrackEnemies 적 scale xyz 전부 2)
+    public const float DefaultScale = 2f;
+
     [Serializable]
     public class Entry
     {
@@ -22,8 +25,10 @@ public class TrackEnemyLayout : ScriptableObject
         public float z;
         [Tooltip("강 중심선에서 좌우 거리 (m). 연어가 가는 방향 기준 + 오른쪽 / − 왼쪽. 강바닥 가장자리 ±7")]
         public float side;
+        [Tooltip("크기 배율 (x·y·z 같게). 12.28 회의: 2. 발밑(피벗) 기준으로 커져서 지면에 붙은 채 커진다")]
+        public float scale = DefaultScale;
 
-        public Entry(string name, Kind kind, float z, float side) { this.name = name; this.kind = kind; this.z = z; this.side = side; }
+        public Entry(string name, Kind kind, float z, float side, float scale = DefaultScale) { this.name = name; this.kind = kind; this.z = z; this.side = side; this.scale = scale; }
     }
 
     public List<Entry> entries = new List<Entry>();
