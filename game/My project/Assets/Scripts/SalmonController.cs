@@ -210,13 +210,13 @@ public class SalmonController : MonoBehaviour
         if (grounded || bodyOnSlope || Time.fixedTime - lastGroundedAt <= coyoteTime)
         {
             SetVerticalSpeed(Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * gravityMultiplier * jumpHeight));
-            grounded = false; ignoreGroundUntil = Time.fixedTime + groundIgnoreTime; OnJumped?.Invoke();
+            grounded = false; ignoreGroundUntil = Time.fixedTime + groundIgnoreTime; OnJumped?.Invoke(); SoundManager.Play(SoundManager.Sfx.Jump);
         }
         else if (!doubleJumpUsed && CurrentEggs >= eggsPerDoubleJump)
         {
             doubleJumpUsed = true;
             SetVerticalSpeed(Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * gravityMultiplier * jumpHeight * doubleJumpHeightRatio));
-            SetEggs(CurrentEggs - eggsPerDoubleJump); OnDoubleJumped?.Invoke(EggSpawnPosition, eggsPerDoubleJump);
+            SetEggs(CurrentEggs - eggsPerDoubleJump); OnDoubleJumped?.Invoke(EggSpawnPosition, eggsPerDoubleJump); SoundManager.Play(SoundManager.Sfx.Jump);
         }
     }
     /// 알이 나오는 위치 (꼬리 쪽 배 아래). 더블점프 알과 물웅덩이 산란 연출이 같이 쓴다

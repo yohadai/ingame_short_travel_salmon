@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4da2305d278f7446cbae3fef4d2f64c5, type: 3}
+  m_Name: SoundLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::SoundLibrary
+  bgm: {fileID: 8300000, guid: af6f5a9483aa8433fa75c7c46fee9cba, type: 3}
+  bgmVolume: 0.4
+  bgmDuckOnWin: 0.3
+  sfxVolume: 1
+  jump: {fileID: 8300000, guid: 3fbf51bf25940434788c52c614098c8e, type: 3}
+  bearSwing: {fileID: 8300000, guid: c663902bc82124674ac6c9cd631fd006, type: 3}
+  fishermanDive: {fileID: 8300000, guid: de2dfd58c85884c3f88b83ff8900129b, type: 3}
+  salmonHit: {fileID: 8300000, guid: 11240771a48cf4620a6fe67ae1be8ef8, type: 3}
+  salmonDie: {fileID: 8300000, guid: 11240771a48cf4620a6fe67ae1be8ef8, type: 3}
+  win: {fileID: 8300000, guid: 027f71edd9b3240349997f13c6fbae88, type: 3}

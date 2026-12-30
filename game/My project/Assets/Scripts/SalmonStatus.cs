@@ -117,11 +117,11 @@ public class SalmonStatus : MonoBehaviour
         return supported;
     }
     public void ApplyKnockback(Vector3 dir, float horizontalSpeed, float upSpeed)
-    { if (State != SalmonState.Active) return; State = SalmonState.Knockback; knockbackAt = Time.time + knockbackMinTime; rb.linearVelocity = Vector3.ProjectOnPlane(dir, Vector3.up).normalized * horizontalSpeed + Vector3.up * upSpeed; }
+    { if (State != SalmonState.Active) return; State = SalmonState.Knockback; knockbackAt = Time.time + knockbackMinTime; SoundManager.Play(SoundManager.Sfx.SalmonHit); rb.linearVelocity = Vector3.ProjectOnPlane(dir, Vector3.up).normalized * horizontalSpeed + Vector3.up * upSpeed; }
     public void ApplyPush(Vector3 dir, float speed, float up)
     { if (State == SalmonState.Active) rb.AddForce(Vector3.ProjectOnPlane(dir, Vector3.up).normalized * speed + Vector3.up * up, ForceMode.VelocityChange); }
     public void Die()
-    { if (State == SalmonState.Dead || State == SalmonState.Victory) return; State = SalmonState.Dead; rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; if (animator) animator.SetTrigger("Die"); OnDied?.Invoke(); StartCoroutine(RespawnAfterDelay()); }
+    { if (State == SalmonState.Dead || State == SalmonState.Victory) return; State = SalmonState.Dead; rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; if (animator) animator.SetTrigger("Die"); OnDied?.Invoke(); SoundManager.Play(SoundManager.Sfx.SalmonDie); StartCoroutine(RespawnAfterDelay()); }
     private IEnumerator RespawnAfterDelay() { yield return new WaitForSeconds(respawnDelay); Respawn(); }
     public void Respawn()
     {
