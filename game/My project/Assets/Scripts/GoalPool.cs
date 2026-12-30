@@ -97,6 +97,7 @@ public class GoalPool : MonoBehaviour
         if (animator && animator.runtimeAnimatorController) animator.SetTrigger("Spawn");
         if (cameraFollow) cameraFollow.StartOrbit(status.transform);
         if (gameManager) gameManager.ShowVictory(success, success ? successMessage : failMessage);
+        if (success) SoundManager.Play(SoundManager.Sfx.Win); // 실패(알 부족)일 때는 승리음 없음
     }
 
     private IEnumerator Sequence(SalmonStatus status, SalmonController controller, bool success, bool jump)

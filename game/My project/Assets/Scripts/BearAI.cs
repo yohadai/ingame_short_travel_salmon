@@ -189,6 +189,7 @@ public class BearAI : MonoBehaviour
         if (localX < 0f) { swingArm = rightArm; swingSign = -1f; }
         else { swingArm = leftArm; swingSign = 1f; }
         hitThisSwing = false;
+        SoundManager.Play(SoundManager.Sfx.BearSwing);
         if (animator) animator.SetTrigger("Swing");
         Enter(BearState.Windup);
     }

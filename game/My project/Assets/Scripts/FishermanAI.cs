@@ -136,6 +136,7 @@ public class FishermanAI : MonoBehaviour
         rising = true;
         Enter(FishermanState.Dive);
         Trigger("Dive");
+        SoundManager.Play(SoundManager.Sfx.FishermanDive);
         ApplyFlightPose();
     }
 
