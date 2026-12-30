@@ -371,7 +371,7 @@ public static class GoalPoolBuilder
 
     private static GameObject BuildResultUI(GameManager gm, out Text message, out Button titleButton)
     {
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var font = UiFontBuilder.Load(); // 배민 주아체 (12.28 회의)
         var root = new GameObject("ResultUI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         var canvas = root.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 20;
         var scaler = root.GetComponent<CanvasScaler>();

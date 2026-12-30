@@ -41,7 +41,7 @@ public static class TitleBuilder
     /// batchmode: ... -executeMethod TitleBuilder.Build
     public static void Build()
     {
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = UiFontBuilder.Load(); // 배민 주아체 (12.28 회의). 가운뎃점(·) 글리프가 비어 있고 굵게는 가짜 굵게라 작은 글씨에서 뭉개지므로 쓰지 않는다
         rounded = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
         // Main.unity에서 지형·물웅덩이·조명 값을 읽는다
@@ -192,9 +192,9 @@ public static class TitleBuilder
         // 조작
         TopLeft(NewText("ControlsHeading", p, "조작", 30, Accent, TextAnchor.UpperLeft), 48f, 124f, 380f, 40f);
         Key(p, "D", 48f, 176f); Key(p, "F", 108f, 176f);
-        TopLeft(NewText("TurnText", p, "머리를 왼쪽 · 오른쪽으로", 20, Dark, TextAnchor.MiddleLeft), 172f, 176f, 260f, 48f);
+        TopLeft(NewText("TurnText", p, "머리를 왼쪽 / 오른쪽으로", 20, Dark, TextAnchor.MiddleLeft), 172f, 176f, 260f, 48f);
         Key(p, "J", 48f, 248f);
-        TopLeft(NewText("JumpText", p, $"점프 · 공중에서 한 번 더\n<size=16><color=#{ColorUtility.ToHtmlStringRGB(Brown)}>더블점프는 알 5개를 써요</color></size>", 20, Dark, TextAnchor.MiddleLeft), 112f, 244f, 320f, 56f);
+        TopLeft(NewText("JumpText", p, $"점프 / 공중에서 한 번 더\n<size=16><color=#{ColorUtility.ToHtmlStringRGB(Brown)}>더블점프는 알 5개를 써요</color></size>", 20, Dark, TextAnchor.MiddleLeft), 112f, 244f, 320f, 56f);
         Key(p, "K", 48f, 324f);
         TopLeft(NewText("DashText", p, "누르고 있으면 대시", 20, Dark, TextAnchor.MiddleLeft), 112f, 324f, 320f, 48f);
 
@@ -202,7 +202,7 @@ public static class TitleBuilder
         TopLeft(NewText("GoalHeading", p, "목표", 30, Accent, TextAnchor.UpperLeft), 456f, 124f, 390f, 40f);
         string[] goals = {
             "말라 버린 계곡을 점프로 거슬러 올라\n물웅덩이에 닿으세요.",
-            "알 500개로 시작해요. 도착할 때\n<b>150개 이상</b> 남아 있으면 성공이에요.",
+            "알 500개로 시작해요. 도착할 때\n<color=#B5441C>150개 이상</color> 남아 있으면 성공이에요.",
             "곰에게 맞으면 날아가고, 낚시꾼에게\n닿으면 처음부터 다시 시작해요." };
         for (int i = 0; i < goals.Length; i++)
         {
