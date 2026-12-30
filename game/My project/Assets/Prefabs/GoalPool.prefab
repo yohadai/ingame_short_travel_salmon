@@ -5176,7 +5176,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0ea0e6debdb544dbb9ff1704e862bb37, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoalPool
-  minEggsForSuccess: 30
+  minEggsForSuccess: 3
   successBurstCount: 150
   failBurstCount: 0
   successMessage: "\uB2F9\uC2E0\uC740 \uB9C8\uC9C0\uB9C9 \uC0DD\uC874\uC790\uAC00

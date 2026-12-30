@@ -23,8 +23,8 @@ public class SalmonController : MonoBehaviour
     [Header("Eggs (더블점프 자원)")]
     [Tooltip("시작 시 품고 있는 알 수")]
     [SerializeField] private int maxEggs = 500;
-    [Tooltip("더블점프 1회에 뿌리는(소모하는) 알 수. 남은 알이 이보다 적으면 더블점프 불가")]
-    [SerializeField] private int eggsPerDoubleJump = 5;
+    [Tooltip("더블점프 1회에 뿌리는(소모하는) 알 수. 남은 알이 이보다 적으면 더블점프 불가. 12.28 회의 더블점프 최대 10회 → 500 ÷ 50 (12.30)")]
+    [SerializeField] private int eggsPerDoubleJump = 50;
     [Header("Ground check")]
     [SerializeField] private LayerMask groundMask = ~0;
     [SerializeField] private float groundCheckRadius = .3f;
