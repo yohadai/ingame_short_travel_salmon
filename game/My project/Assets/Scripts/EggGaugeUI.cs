@@ -17,6 +17,8 @@ public class EggGaugeUI : MonoBehaviour
     [SerializeField] private Color backColor = new Color(0f, 0f, 0f, .45f), drainColor = new Color(1f, 1f, 1f, .6f), lineColor = Color.white;
     [Tooltip("감소분(흰색)이 따라 줄어드는 속도, 초당 비율")]
     [SerializeField] private float drainSpeed = .6f;
+    [Tooltip("숫자 폰트. 비우면 Unity 기본 폰트 (Salmon > Apply UI Font가 넣음)")]
+    [SerializeField] private Font font;
 
     private RectTransform fill, drain, line;
     private Image fillImage;
@@ -87,7 +89,7 @@ public class EggGaugeUI : MonoBehaviour
         tr.anchorMin = tr.anchorMax = new Vector2(.5f, 1f); tr.pivot = new Vector2(.5f, 0f);
         tr.anchoredPosition = new Vector2(0f, 10f); tr.sizeDelta = new Vector2(160f, 40f);
         label = textGo.GetComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = font ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         label.fontSize = 30; label.fontStyle = FontStyle.Bold; label.alignment = TextAnchor.LowerCenter; label.color = Color.white;
         textGo.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
     }
